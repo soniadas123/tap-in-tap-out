@@ -4,7 +4,7 @@ A flow map of Namma Metro trips in Bengaluru. It shows where riders tap in, wher
 
 **[Open the map](https://soniadas123.github.io/tap-in-tap-out/)** | **[Open the kids' page](https://soniadas123.github.io/tap-in-tap-out/kids.html)**
 
-<a href="https://soniadas123.github.io/tap-in-tap-out/kids.html"><img src="assets/kids-days.png" width="320" alt="The kids' page on a phone: metro stations drawn as smiling trains on a map of Bengaluru. Busier stations have bigger trains, and a switch at the top changes from a school day to a Sunday."></a>
+<a href="https://soniadas123.github.io/tap-in-tap-out/"><img src="assets/map-majestic.png" width="100%" alt="The main map with Majestic station selected. Curved lines spread from Majestic to stations across Bengaluru, thicker and redder where more people travel. A panel lists where its riders go and where they come from."></a>
 
 ## What you can explore
 
