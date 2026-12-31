@@ -1,0 +1,1141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tap In, Tap Out</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="A flow map of Namma Metro trips: where Bengaluru's metro riders travel, from BMRCL gate data obtained through RTI.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Tap In, Tap Out">
+<meta property="og:description" content="A flow map of Namma Metro trips: where Bengaluru's metro riders travel, from BMRCL gate data obtained through RTI.">
+<meta name="twitter:card" content="summary_large_image">
+<!-- For an image in link previews: replace YOUR-SITE-ADDRESS with the live address, then remove the comment marks around the next line.
+<meta property="og:image" content="https://YOUR-SITE-ADDRESS/tap-in-tap-out-poster-preview.jpg">
+-->
+<style>
+/* Leaflet 1.9.4 stylesheet (inlined) */
+
+.leaflet-pane,
+.leaflet-tile,
+.leaflet-marker-icon,
+.leaflet-marker-shadow,
+.leaflet-tile-container,
+.leaflet-pane > svg,
+.leaflet-pane > canvas,
+.leaflet-zoom-box,
+.leaflet-image-layer,
+.leaflet-layer {
+	position: absolute;
+	left: 0;
+	top: 0;
+	}
+.leaflet-container {
+	overflow: hidden;
+	}
+.leaflet-tile,
+.leaflet-marker-icon,
+.leaflet-marker-shadow {
+	-webkit-user-select: none;
+	   -moz-user-select: none;
+	        user-select: none;
+	  -webkit-user-drag: none;
+	}
+.leaflet-tile::selection {
+	background: transparent;
+}
+.leaflet-safari .leaflet-tile {
+	image-rendering: -webkit-optimize-contrast;
+	}
+.leaflet-safari .leaflet-tile-container {
+	width: 1600px;
+	height: 1600px;
+	-webkit-transform-origin: 0 0;
+	}
+.leaflet-marker-icon,
+.leaflet-marker-shadow {
+	display: block;
+	}
+.leaflet-container .leaflet-overlay-pane svg {
+	max-width: none !important;
+	max-height: none !important;
+	}
+.leaflet-container .leaflet-marker-pane img,
+.leaflet-container .leaflet-shadow-pane img,
+.leaflet-container .leaflet-tile-pane img,
+.leaflet-container img.leaflet-image-layer,
+.leaflet-container .leaflet-tile {
+	max-width: none !important;
+	max-height: none !important;
+	width: auto;
+	padding: 0;
+	}
+.leaflet-container img.leaflet-tile {
+	mix-blend-mode: plus-lighter;
+}
+.leaflet-container.leaflet-touch-zoom {
+	-ms-touch-action: pan-x pan-y;
+	touch-action: pan-x pan-y;
+	}
+.leaflet-container.leaflet-touch-drag {
+	-ms-touch-action: pinch-zoom;
+	touch-action: none;
+	touch-action: pinch-zoom;
+}
+.leaflet-container.leaflet-touch-drag.leaflet-touch-zoom {
+	-ms-touch-action: none;
+	touch-action: none;
+}
+.leaflet-container {
+	-webkit-tap-highlight-color: transparent;
+}
+.leaflet-container a {
+	-webkit-tap-highlight-color: rgba(51, 181, 229, 0.4);
+}
+.leaflet-tile {
+	filter: inherit;
+	visibility: hidden;
+	}
+.leaflet-tile-loaded {
+	visibility: inherit;
+	}
+.leaflet-zoom-box {
+	width: 0;
+	height: 0;
+	-moz-box-sizing: border-box;
+	     box-sizing: border-box;
+	z-index: 800;
+	}
+.leaflet-overlay-pane svg {
+	-moz-user-select: none;
+	}
+.leaflet-pane         { z-index: 400; }
+.leaflet-tile-pane    { z-index: 200; }
+.leaflet-overlay-pane { z-index: 400; }
+.leaflet-shadow-pane  { z-index: 500; }
+.leaflet-marker-pane  { z-index: 600; }
+.leaflet-tooltip-pane   { z-index: 650; }
+.leaflet-popup-pane   { z-index: 700; }
+.leaflet-map-pane canvas { z-index: 100; }
+.leaflet-map-pane svg    { z-index: 200; }
+.leaflet-vml-shape {
+	width: 1px;
+	height: 1px;
+	}
+.lvml {
+	display: inline-block;
+	position: absolute;
+	}
+.leaflet-control {
+	position: relative;
+	z-index: 800;
+	pointer-events: visiblePainted; 
+	pointer-events: auto;
+	}
+.leaflet-top,
+.leaflet-bottom {
+	position: absolute;
+	z-index: 1000;
+	pointer-events: none;
+	}
+.leaflet-top {
+	top: 0;
+	}
+.leaflet-right {
+	right: 0;
+	}
+.leaflet-bottom {
+	bottom: 0;
+	}
+.leaflet-left {
+	left: 0;
+	}
+.leaflet-control {
+	float: left;
+	clear: both;
+	}
+.leaflet-right .leaflet-control {
+	float: right;
+	}
+.leaflet-top .leaflet-control {
+	margin-top: 10px;
+	}
+.leaflet-bottom .leaflet-control {
+	margin-bottom: 10px;
+	}
+.leaflet-left .leaflet-control {
+	margin-left: 10px;
+	}
+.leaflet-right .leaflet-control {
+	margin-right: 10px;
+	}
+.leaflet-fade-anim .leaflet-popup {
+	opacity: 0;
+	-webkit-transition: opacity 0.2s linear;
+	   -moz-transition: opacity 0.2s linear;
+	        transition: opacity 0.2s linear;
+	}
+.leaflet-fade-anim .leaflet-map-pane .leaflet-popup {
+	opacity: 1;
+	}
+.leaflet-zoom-animated {
+	-webkit-transform-origin: 0 0;
+	    -ms-transform-origin: 0 0;
+	        transform-origin: 0 0;
+	}
+svg.leaflet-zoom-animated {
+	will-change: transform;
+}
+.leaflet-zoom-anim .leaflet-zoom-animated {
+	-webkit-transition: -webkit-transform 0.25s cubic-bezier(0,0,0.25,1);
+	   -moz-transition:    -moz-transform 0.25s cubic-bezier(0,0,0.25,1);
+	        transition:         transform 0.25s cubic-bezier(0,0,0.25,1);
+	}
+.leaflet-zoom-anim .leaflet-tile,
+.leaflet-pan-anim .leaflet-tile {
+	-webkit-transition: none;
+	   -moz-transition: none;
+	        transition: none;
+	}
+.leaflet-zoom-anim .leaflet-zoom-hide {
+	visibility: hidden;
+	}
+.leaflet-interactive {
+	cursor: pointer;
+	}
+.leaflet-grab {
+	cursor: -webkit-grab;
+	cursor:    -moz-grab;
+	cursor:         grab;
+	}
+.leaflet-crosshair,
+.leaflet-crosshair .leaflet-interactive {
+	cursor: crosshair;
+	}
+.leaflet-popup-pane,
+.leaflet-control {
+	cursor: auto;
+	}
+.leaflet-dragging .leaflet-grab,
+.leaflet-dragging .leaflet-grab .leaflet-interactive,
+.leaflet-dragging .leaflet-marker-draggable {
+	cursor: move;
+	cursor: -webkit-grabbing;
+	cursor:    -moz-grabbing;
+	cursor:         grabbing;
+	}
+.leaflet-marker-icon,
+.leaflet-marker-shadow,
+.leaflet-image-layer,
+.leaflet-pane > svg path,
+.leaflet-tile-container {
+	pointer-events: none;
+	}
+.leaflet-marker-icon.leaflet-interactive,
+.leaflet-image-layer.leaflet-interactive,
+.leaflet-pane > svg path.leaflet-interactive,
+svg.leaflet-image-layer.leaflet-interactive path {
+	pointer-events: visiblePainted; 
+	pointer-events: auto;
+	}
+.leaflet-container {
+	background: #ddd;
+	outline-offset: 1px;
+	}
+.leaflet-container a {
+	color: #0078A8;
+	}
+.leaflet-zoom-box {
+	border: 2px dotted #38f;
+	background: rgba(255,255,255,0.5);
+	}
+.leaflet-container {
+	font-family: "Helvetica Neue", Arial, Helvetica, sans-serif;
+	font-size: 12px;
+	font-size: 0.75rem;
+	line-height: 1.5;
+	}
+.leaflet-bar {
+	box-shadow: 0 1px 5px rgba(0,0,0,0.65);
+	border-radius: 4px;
+	}
+.leaflet-bar a {
+	background-color: #fff;
+	border-bottom: 1px solid #ccc;
+	width: 26px;
+	height: 26px;
+	line-height: 26px;
+	display: block;
+	text-align: center;
+	text-decoration: none;
+	color: black;
+	}
+.leaflet-bar a,
+.leaflet-control-layers-toggle {
+	background-position: 50% 50%;
+	background-repeat: no-repeat;
+	display: block;
+	}
+.leaflet-bar a:hover,
+.leaflet-bar a:focus {
+	background-color: #f4f4f4;
+	}
+.leaflet-bar a:first-child {
+	border-top-left-radius: 4px;
+	border-top-right-radius: 4px;
+	}
+.leaflet-bar a:last-child {
+	border-bottom-left-radius: 4px;
+	border-bottom-right-radius: 4px;
+	border-bottom: none;
+	}
+.leaflet-bar a.leaflet-disabled {
+	cursor: default;
+	background-color: #f4f4f4;
+	color: #bbb;
+	}
+.leaflet-touch .leaflet-bar a {
+	width: 30px;
+	height: 30px;
+	line-height: 30px;
+	}
+.leaflet-touch .leaflet-bar a:first-child {
+	border-top-left-radius: 2px;
+	border-top-right-radius: 2px;
+	}
+.leaflet-touch .leaflet-bar a:last-child {
+	border-bottom-left-radius: 2px;
+	border-bottom-right-radius: 2px;
+	}
+.leaflet-control-zoom-in,
+.leaflet-control-zoom-out {
+	font: bold 18px 'Lucida Console', Monaco, monospace;
+	text-indent: 1px;
+	}
+.leaflet-touch .leaflet-control-zoom-in, .leaflet-touch .leaflet-control-zoom-out  {
+	font-size: 22px;
+	}
+.leaflet-control-layers {
+	box-shadow: 0 1px 5px rgba(0,0,0,0.4);
+	background: #fff;
+	border-radius: 5px;
+	}
+.leaflet-control-layers-toggle {
+	width: 36px;
+	height: 36px;
+	}
+.leaflet-retina .leaflet-control-layers-toggle {
+	background-size: 26px 26px;
+	}
+.leaflet-touch .leaflet-control-layers-toggle {
+	width: 44px;
+	height: 44px;
+	}
+.leaflet-control-layers .leaflet-control-layers-list,
+.leaflet-control-layers-expanded .leaflet-control-layers-toggle {
+	display: none;
+	}
+.leaflet-control-layers-expanded .leaflet-control-layers-list {
+	display: block;
+	position: relative;
+	}
+.leaflet-control-layers-expanded {
+	padding: 6px 10px 6px 6px;
+	color: #333;
+	background: #fff;
+	}
+.leaflet-control-layers-scrollbar {
+	overflow-y: scroll;
+	overflow-x: hidden;
+	padding-right: 5px;
+	}
+.leaflet-control-layers-selector {
+	margin-top: 2px;
+	position: relative;
+	top: 1px;
+	}
+.leaflet-control-layers label {
+	display: block;
+	font-size: 13px;
+	font-size: 1.08333em;
+	}
+.leaflet-control-layers-separator {
+	height: 0;
+	border-top: 1px solid #ddd;
+	margin: 5px -10px 5px -6px;
+	}
+.leaflet-default-icon-path { 
+	}
+.leaflet-container .leaflet-control-attribution {
+	background: #fff;
+	background: rgba(255, 255, 255, 0.8);
+	margin: 0;
+	}
+.leaflet-control-attribution,
+.leaflet-control-scale-line {
+	padding: 0 5px;
+	color: #333;
+	line-height: 1.4;
+	}
+.leaflet-control-attribution a {
+	text-decoration: none;
+	}
+.leaflet-control-attribution a:hover,
+.leaflet-control-attribution a:focus {
+	text-decoration: underline;
+	}
+.leaflet-attribution-flag {
+	display: inline !important;
+	vertical-align: baseline !important;
+	width: 1em;
+	height: 0.6669em;
+	}
+.leaflet-left .leaflet-control-scale {
+	margin-left: 5px;
+	}
+.leaflet-bottom .leaflet-control-scale {
+	margin-bottom: 5px;
+	}
+.leaflet-control-scale-line {
+	border: 2px solid #777;
+	border-top: none;
+	line-height: 1.1;
+	padding: 2px 5px 1px;
+	white-space: nowrap;
+	-moz-box-sizing: border-box;
+	     box-sizing: border-box;
+	background: rgba(255, 255, 255, 0.8);
+	text-shadow: 1px 1px #fff;
+	}
+.leaflet-control-scale-line:not(:first-child) {
+	border-top: 2px solid #777;
+	border-bottom: none;
+	margin-top: -2px;
+	}
+.leaflet-control-scale-line:not(:first-child):not(:last-child) {
+	border-bottom: 2px solid #777;
+	}
+.leaflet-touch .leaflet-control-attribution,
+.leaflet-touch .leaflet-control-layers,
+.leaflet-touch .leaflet-bar {
+	box-shadow: none;
+	}
+.leaflet-touch .leaflet-control-layers,
+.leaflet-touch .leaflet-bar {
+	border: 2px solid rgba(0,0,0,0.2);
+	background-clip: padding-box;
+	}
+.leaflet-popup {
+	position: absolute;
+	text-align: center;
+	margin-bottom: 20px;
+	}
+.leaflet-popup-content-wrapper {
+	padding: 1px;
+	text-align: left;
+	border-radius: 12px;
+	}
+.leaflet-popup-content {
+	margin: 13px 24px 13px 20px;
+	line-height: 1.3;
+	font-size: 13px;
+	font-size: 1.08333em;
+	min-height: 1px;
+	}
+.leaflet-popup-content p {
+	margin: 17px 0;
+	margin: 1.3em 0;
+	}
+.leaflet-popup-tip-container {
+	width: 40px;
+	height: 20px;
+	position: absolute;
+	left: 50%;
+	margin-top: -1px;
+	margin-left: -20px;
+	overflow: hidden;
+	pointer-events: none;
+	}
+.leaflet-popup-tip {
+	width: 17px;
+	height: 17px;
+	padding: 1px;
+	margin: -10px auto 0;
+	pointer-events: auto;
+	-webkit-transform: rotate(45deg);
+	   -moz-transform: rotate(45deg);
+	    -ms-transform: rotate(45deg);
+	        transform: rotate(45deg);
+	}
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+	background: white;
+	color: #333;
+	box-shadow: 0 3px 14px rgba(0,0,0,0.4);
+	}
+.leaflet-container a.leaflet-popup-close-button {
+	position: absolute;
+	top: 0;
+	right: 0;
+	border: none;
+	text-align: center;
+	width: 24px;
+	height: 24px;
+	font: 16px/24px Tahoma, Verdana, sans-serif;
+	color: #757575;
+	text-decoration: none;
+	background: transparent;
+	}
+.leaflet-container a.leaflet-popup-close-button:hover,
+.leaflet-container a.leaflet-popup-close-button:focus {
+	color: #585858;
+	}
+.leaflet-popup-scrolled {
+	overflow: auto;
+	}
+.leaflet-oldie .leaflet-popup-content-wrapper {
+	-ms-zoom: 1;
+	}
+.leaflet-oldie .leaflet-popup-tip {
+	width: 24px;
+	margin: 0 auto;
+	-ms-filter: "progid:DXImageTransform.Microsoft.Matrix(M11=0.70710678, M12=0.70710678, M21=-0.70710678, M22=0.70710678)";
+	filter: progid:DXImageTransform.Microsoft.Matrix(M11=0.70710678, M12=0.70710678, M21=-0.70710678, M22=0.70710678);
+	}
+.leaflet-oldie .leaflet-control-zoom,
+.leaflet-oldie .leaflet-control-layers,
+.leaflet-oldie .leaflet-popup-content-wrapper,
+.leaflet-oldie .leaflet-popup-tip {
+	border: 1px solid #999;
+	}
+.leaflet-div-icon {
+	background: #fff;
+	border: 1px solid #666;
+	}
+.leaflet-tooltip {
+	position: absolute;
+	padding: 6px;
+	background-color: #fff;
+	border: 1px solid #fff;
+	border-radius: 3px;
+	color: #222;
+	white-space: nowrap;
+	-webkit-user-select: none;
+	-moz-user-select: none;
+	-ms-user-select: none;
+	user-select: none;
+	pointer-events: none;
+	box-shadow: 0 1px 3px rgba(0,0,0,0.4);
+	}
+.leaflet-tooltip.leaflet-interactive {
+	cursor: pointer;
+	pointer-events: auto;
+	}
+.leaflet-tooltip-top:before,
+.leaflet-tooltip-bottom:before,
+.leaflet-tooltip-left:before,
+.leaflet-tooltip-right:before {
+	position: absolute;
+	pointer-events: none;
+	border: 6px solid transparent;
+	background: transparent;
+	content: "";
+	}
+.leaflet-tooltip-bottom {
+	margin-top: 6px;
+}
+.leaflet-tooltip-top {
+	margin-top: -6px;
+}
+.leaflet-tooltip-bottom:before,
+.leaflet-tooltip-top:before {
+	left: 50%;
+	margin-left: -6px;
+	}
+.leaflet-tooltip-top:before {
+	bottom: 0;
+	margin-bottom: -12px;
+	border-top-color: #fff;
+	}
+.leaflet-tooltip-bottom:before {
+	top: 0;
+	margin-top: -12px;
+	margin-left: -6px;
+	border-bottom-color: #fff;
+	}
+.leaflet-tooltip-left {
+	margin-left: -6px;
+}
+.leaflet-tooltip-right {
+	margin-left: 6px;
+}
+.leaflet-tooltip-left:before,
+.leaflet-tooltip-right:before {
+	top: 50%;
+	margin-top: -6px;
+	}
+.leaflet-tooltip-left:before {
+	right: 0;
+	margin-right: -12px;
+	border-left-color: #fff;
+	}
+.leaflet-tooltip-right:before {
+	left: 0;
+	margin-left: -12px;
+	border-right-color: #fff;
+	}
+@media print {
+	.leaflet-control {
+		-webkit-print-color-adjust: exact;
+		print-color-adjust: exact;
+		}
+	}
+
+</style>
+<style>
+/* Layout: map block — canvas fills the stage, a narrow station panel sits beside it (below it on phones). Single light look by design, matching the print map. */
+:root {
+  --night: #FFF1A6;
+  --panel: #FFF8D2;
+  --line: #D8C873;
+  --ink: #112160;
+  --muted: #4A5788;
+  --violet: #3488B4;
+  --violet-soft: #D42010;
+  --yellow: #FFEA6D;
+  --display: Arial, "Helvetica Neue", Helvetica, "Liberation Sans", sans-serif;
+  --body: Arial, "Helvetica Neue", Helvetica, "Liberation Sans", sans-serif;
+  --mono: Arial, "Helvetica Neue", Helvetica, "Liberation Sans", sans-serif;
+  color-scheme: light;
+}
+html, body { height: 100%; }
+body {
+  background: var(--night); color: var(--ink); font-family: var(--body);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+header {
+  background: var(--yellow);
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 20px;
+  padding-block: 14px 10px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  border-bottom: 1px solid var(--line);
+}
+h1 { font-family: var(--display); font-weight: 700; font-size: 1.45rem; margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
+.sub { color: var(--muted); font-size: 0.86rem; }
+h1 .tag { font-weight: 400; }
+.toggle { display: flex; align-items: center; gap: 8px; font-size: 0.88rem; cursor: pointer; min-height: 44px; }
+.toggle input { width: 18px; height: 18px; accent-color: var(--violet-soft); }
+.byline { flex-basis: 100%; order: -1; font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink); }
+.byline strong { color: var(--violet-soft); font-weight: 700; }
+.app { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 320px; }
+.stage { position: relative; isolation: isolate; min-width: 0; min-height: 0; }  /* isolate: keeps the map buttons below the sticky header */
+.mapbox { position: absolute; inset: 0; }
+#map { position: absolute; inset: 0; background: var(--night); font-family: var(--body); }
+#flows { position: absolute; left: 0; top: 0; z-index: 450; pointer-events: none; }
+.leaflet-tile-pane { filter: saturate(0.75); opacity: 1; }  /* true OSM colours, slightly muted so the flows lead; no cream tint */
+.leaflet-container a { color: var(--ink); }
+.leaflet-control-zoom a { color: var(--ink); background: var(--panel); border-color: var(--line) !important; }
+.leaflet-control-zoom a:hover { background: var(--night); }
+.leaflet-bar { border: 1px solid var(--line) !important; box-shadow: none !important; }
+.leaflet-control-attribution { background: color-mix(in srgb, var(--panel) 85%, transparent) !important; color: var(--muted); font-size: 0.68rem; }
+.leaflet-container.hovering { cursor: pointer; }
+.leaflet-control-attribution .credit { color: var(--ink); }
+.leaflet-control-attribution .credit strong { color: var(--violet-soft); }
+.reset {
+  font: 500 0.9rem var(--mono); color: var(--ink); background: var(--panel);
+  border: 1px solid var(--line); border-radius: 6px; cursor: pointer;
+}
+.reset:hover { border-color: var(--violet); }
+button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
+.tip {
+  z-index: 900;
+  position: absolute; pointer-events: none; background: var(--panel); border: 1px solid var(--line);
+  border-radius: 6px; padding: 6px 9px; font-size: 0.8rem; white-space: nowrap; transform: translate(12px, -50%);
+}
+.tip b { font-weight: 600; }
+.tip span { color: var(--muted); font-family: var(--mono); font-size: 0.75rem; }
+.legend {
+  z-index: 800;
+  position: absolute; left: 12px; bottom: 12px; display: flex; gap: 18px; flex-wrap: wrap;
+  background: color-mix(in srgb, var(--night) 82%, transparent); padding: 8px 10px; border-radius: 6px;
+  font-size: 0.72rem; color: var(--muted);
+}
+.legend .k { display: flex; flex-direction: column; gap: 4px; }
+.legend .k strong { color: var(--ink); font-weight: 500; }
+.legend .row { display: flex; align-items: center; gap: 6px; font-family: var(--mono); }
+aside {
+  border-left: 1px solid var(--line); background: var(--panel); overflow-y: auto;
+  padding: 16px; display: flex; flex-direction: column; gap: 18px; min-width: 0;
+}
+label.cap, .cap { font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+select, input[type=range] { width: 100%; accent-color: var(--violet-soft); }
+select {
+  font: 0.92rem var(--body); color: var(--ink); background: var(--night); border: 1px solid var(--line);
+  border-radius: 6px; padding: 8px; margin-top: 6px;
+}
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.stat .n { font: 500 1.35rem var(--mono); font-variant-numeric: tabular-nums; }
+.stat .l { font-size: 0.75rem; color: var(--muted); }
+h2 { font-family: var(--display); font-weight: 600; font-size: 1.1rem; margin: 0; text-wrap: balance; }
+.list { display: flex; flex-direction: column; gap: 7px; margin-top: 8px; }
+.item { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; font-size: 0.84rem; cursor: pointer; background: none; border: 0; color: inherit; text-align: left; padding: 0; font-family: inherit; }
+.item .bar { grid-column: 1 / -1; height: 4px; background: var(--line); border-radius: 2px; overflow: hidden; }
+.item .bar i { display: block; height: 100%; background: var(--violet); }
+.item .v { font-family: var(--mono); font-size: 0.78rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.item:hover .name { color: var(--violet); }
+.reset { padding: 6px 10px; font-size: 0.78rem; align-self: flex-start; }
+.note { font-size: 0.74rem; color: var(--muted); line-height: 1.5; }
+.note a { color: var(--muted); }
+.rangeval { font-family: var(--mono); color: var(--ink); }
+@media (max-width: 760px) {
+  html, body { height: auto; }
+  body { overflow: auto; display: block; }
+  .app { grid-template-columns: 1fr; grid-template-rows: auto auto; flex: none; min-height: auto; }
+  .stage { height: auto; }
+  .mapbox { position: relative; height: 62vh; min-height: 360px; }
+  .legend { position: static; margin: 8px; background: transparent; padding: 4px 4px 10px; }
+  aside { border-left: 0; border-top: 1px solid var(--line); overflow: visible;
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+}
+</style>
+<style>/* Site layout: one long page in the map's yellow, cream and navy palette.
+   Yellow masthead, cream page, the interactive map as a full-width band, findings as text + chart pairs. */
+html, body { height: auto; }
+body { display: block; overflow: visible; background: var(--night); color: var(--ink); font-family: var(--body); font-size: 17px; line-height: 1.55; margin: 0; }
+.wrap { max-width: 980px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.wrap.wide { max-width: 1240px; }
+a { color: var(--ink); }
+a:hover { color: var(--violet-soft); }
+
+.site-head { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 1000; background: var(--yellow); border-bottom: 1px solid var(--line); padding: 0; display: block; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 1001; background: var(--yellow); }
+.head-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 24px; padding-block: 10px; }
+.brand { font-weight: 700; font-size: 1.05rem; text-decoration: none; }
+.site-head nav { display: flex; flex-wrap: wrap; gap: 2px 18px; font-size: 0.92rem; }
+.site-head nav a { text-decoration: none; padding-block: 8px; }
+.site-head nav a:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+.hero { padding-block: 56px 40px; }
+.eyebrow { font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 0 0 14px; }
+.hero-title { font-size: clamp(2.6rem, 7vw, 4.4rem); line-height: 1; letter-spacing: -0.02em; margin: 0; font-weight: 700; text-wrap: balance; }
+.hero-sub { font-size: clamp(1.2rem, 2.6vw, 1.6rem); margin: 10px 0 22px; color: var(--violet-soft); }
+.lede { max-width: 64ch; font-size: 1.08rem; margin: 0 0 32px; }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+.fact { background: var(--panel); border-top: 3px solid var(--ink); padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 4px; }
+.fact .n { font-size: 1.7rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.fact .l { font-size: 0.9rem; color: var(--muted); line-height: 1.4; }
+
+section { padding-block: 48px; }
+.band { background: var(--panel); border-block: 1px solid var(--line); }
+h2 { font-size: 1.7rem; margin: 0 0 12px; font-weight: 700; text-wrap: balance; }
+h3 { font-size: 1.15rem; margin: 0 0 8px; font-weight: 700; text-wrap: balance; }
+.intro { max-width: 68ch; margin: 0 0 20px; }
+.small { font-size: 0.85rem; color: var(--muted); margin: 12px 0 0; }
+
+/* the interactive map, sized as a section instead of a full window */
+.app { height: min(720px, 82vh); border: 1px solid var(--line); background: var(--night); }
+.app aside { font-size: 14px; line-height: 1.45; }
+.app h2 { font-size: 1.1rem; margin: 0; }
+.app .note { font-size: 0.74rem; }
+
+.kids-band { background: #8c2877; color: #fff; padding-block: 32px; }
+.kids-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px; }
+.kids-row h2 { color: #fff; margin-bottom: 6px; }
+.kids-row p { margin: 0; max-width: 56ch; }
+.kids-row .button { background: #ffdf00; color: #1b2145; }
+.kids-row .button:hover { background: #fff; color: #1b2145; }
+
+.finding { display: grid; gap: 4px; margin-block: 40px; }
+.finding p { max-width: 66ch; margin: 0 0 14px; }
+figure { margin: 0; }
+figure img { width: 100%; height: auto; display: block; border: 1px solid var(--line); background: var(--panel); }
+.callout { background: var(--yellow); padding: 20px 22px; margin-top: 16px; border-left: 0; }
+.callout p { margin: 0; max-width: 64ch; }
+
+.poster-row { display: flex; flex-wrap: wrap; gap: 32px; align-items: center; }
+.poster { flex: 1 1 320px; max-width: 460px; min-width: 0; }
+.poster-text { flex: 999 1 320px; min-width: 0; }
+.poster-text p { max-width: 56ch; }
+.button { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; background: var(--ink); color: var(--panel); text-decoration: none; font-weight: 700; font-size: 0.95rem; }
+.button:hover { background: var(--violet-soft); color: var(--panel); }
+
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 8px 40px; }
+.cols p { margin: 0 0 14px; font-size: 0.98rem; }
+.cols h3 { margin-top: 10px; }
+.refs { padding-left: 20px; margin: 0; display: grid; gap: 8px; font-size: 0.92rem; }
+.refs a { word-break: break-word; }
+
+.site-foot { background: var(--ink); color: var(--panel); padding-block: 22px; }
+.site-foot a { color: var(--panel); }
+.site-foot strong { color: var(--yellow); }
+.foot-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; font-size: 0.92rem; }
+.foot-row .links { display: flex; gap: 18px; }
+
+@media (max-width: 760px) {
+  body { font-size: 16px; }
+  .app { height: auto; }
+  .hero { padding-block: 36px 28px; }
+  section { padding-block: 36px; }
+}
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+html { scroll-behavior: smooth; scroll-padding-top: 64px; }
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+</head>
+<body>
+<header class="site-head">
+  <div class="wrap head-row">
+    <a class="brand" href="#top">Tap In, Tap Out</a>
+    <nav aria-label="Sections">
+      <a href="#map-section">Map</a>
+      <a href="#findings">Findings</a>
+      <a href="#poster">Poster</a>
+      <a href="#method">Data &amp; method</a>
+      <a href="kids.html">For kids</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <div class="wrap">
+      <p class="eyebrow">Namma Metro · origin–destination data · 11–18 August 2025</p>
+      <h1 class="hero-title">Tap In, Tap Out</h1>
+      <p class="hero-sub">A flow map of Namma Metro trips</p>
+      <p class="lede">Every metro trip in Bengaluru starts with a tap at one station's gate and ends with a tap at another's. BMRCL's gate records, released under the RTI Act, show how many people travel between every pair of stations. This page maps those trips and asks what they say about how the city moves.</p>
+      <div class="facts" role="list">
+        <div class="fact" role="listitem"><span class="n">7.3 lakh</span><span class="l">station-to-station trips on an average day</span></div>
+        <div class="fact" role="listitem"><span class="n">89,117</span><span class="l">people through Majestic's gates daily, the busiest station</span></div>
+        <div class="fact" role="listitem"><span class="n">2,588</span><span class="l">Benniganahalli → Majestic, the busiest journey</span></div>
+        <div class="fact" role="listitem"><span class="n">426</span><span class="l">of 3,403 station pairs carry half of all trips</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="map-section" class="band">
+    <div class="wrap">
+      <h2>Explore the map</h2>
+      <p class="intro">Each line joins two stations. The thicker the line, and the more it shifts from blue to red, the more people travel between them on an average day. Each dot is a station, sized by the people entering and leaving it. Tap a station to see only its trips, and where its riders go.</p>
+    </div>
+    <div class="wrap wide">
+<div class="app">
+  <div class="stage" id="stage">
+    <div class="mapbox" id="mapbox">
+      <div id="map" role="region" aria-label="Flow map of Namma Metro trips between stations"></div>
+      <div class="tip" id="tip" hidden></div>
+    </div>
+    <div class="legend">
+      <div class="k"><strong>Trips between two stations / day</strong>
+        <div class="row"><svg width="34" height="6"><line x1="0" y1="3" x2="34" y2="3" stroke="#9CC7DE" stroke-width="1"/></svg>50</div>
+        <div class="row"><svg width="34" height="6"><line x1="0" y1="3" x2="34" y2="3" stroke="#7A2E5A" stroke-width="2.5"/></svg>1,000</div>
+        <div class="row"><svg width="34" height="6"><line x1="0" y1="3" x2="34" y2="3" stroke="#D42010" stroke-width="4.5"/></svg>3,500</div>
+      </div>
+      <div class="k"><strong>People in + out of a station / day</strong>
+        <div class="row" id="dotkey"></div>
+      </div>
+    </div>
+  </div>
+  <aside>
+    <div>
+      <label class="cap" for="pick">Station</label>
+      <select id="pick"><option value="-1">All stations</option></select>
+    </div>
+    <div id="detail"></div>
+    <label class="toggle" for="basemap"><input type="checkbox" id="basemap" checked> OpenStreetMap basemap</label>
+    <div>
+      <label class="cap" for="minf">Hide flows below <span class="rangeval" id="minv"></span> trips/day</label>
+      <input type="range" id="minf" min="0" max="500" step="10" value="20">
+    </div>
+    <p class="note">Tap or hover a station to see where its riders go. Drag to pan. To zoom, pinch, use + / −, or click the map, then scroll.</p>
+    <p class="note">Average day, 11–18 Aug 2025, starting the day the Yellow Line opened. Gate-to-gate trips; line changes inside a station are not counted.<br>
+    Data: BMRCL via RTI, compiled by <a href="https://github.com/Vonter" target="_blank" rel="noopener">Vonter</a>. Stations and basemap: © OpenStreetMap contributors. Boundary: GBA 2025, OpenCity.</p>
+  </aside>
+</div>
+    </div>
+    <div class="wrap">
+      <p class="small">Lines are curved so they do not sit on top of each other. They are not the route the train takes.</p>
+    </div>
+  </section>
+
+  <section class="kids-band">
+    <div class="wrap kids-row">
+      <div>
+        <h2>For kids: Metro Map Explorers</h2>
+        <p>Eleven small missions for curious children, about age 10. Find the giant station, compare a school day with a Sunday, and see how many cars one train can replace.</p>
+      </div>
+      <a class="button" href="kids.html">Start the missions</a>
+    </div>
+  </section>
+
+  <section id="findings">
+    <div class="wrap">
+      <h2>What the trips show</h2>
+
+      <article class="finding">
+        <h3>The city rides at 9 and at 7</h3>
+        <p>On weekdays, the metro has two sharp rush hours: about 83,000 trips start in the 9:00 hour and about 78,000 in the 19:00 hour. Weekends lose the morning peak and build slowly into one long afternoon, with more people riding between 13:00 and 15:00 than on a weekday.</p>
+        <figure><img src="charts/01_hourly_profile.svg" alt="Line chart of average trips starting each hour. Weekdays peak at 9:00 with 83,090 trips and at 19:00 with 78,150. Weekends rise slowly to a single peak around 18:00 of about 51,000." width="1800" height="1040" loading="lazy"></figure>
+      </article>
+
+      <article class="finding">
+        <h3>Majestic is the heart</h3>
+        <p>Majestic, where the Purple and Green lines meet beside the city railway station and bus stand, handles 89,117 entries and exits a day, 1.75 times the next busiest station. About one in eight trips on the network starts or ends there.</p>
+        <figure><img src="charts/02_busiest_stations.svg" alt="Bar chart of the 12 busiest stations by people entering and exiting per day. Majestic 89,117, Benniganahalli 50,821, Indiranagar 44,087, MG Road 42,339, KR Puram 36,399." width="1800" height="1120" loading="lazy"></figure>
+      </article>
+
+      <article class="finding">
+        <h3>Most trips are short</h3>
+        <p>Half of all trips cover 10 stations or fewer. The second-busiest link on the whole network is a two-station hop in Whitefield, Kadugodi Tree Park ↔ Sri Sathya Sai Hospital, at about 1,950 people each way every day.</p>
+        <figure><img src="charts/03_trip_length.svg" alt="Bar chart of trips by number of stations travelled. Trips are spread fairly evenly from 2 to 10 stations, then taper off; half of all trips are 10 stations or shorter." width="1800" height="1040" loading="lazy"></figure>
+      </article>
+
+      <article class="finding">
+        <h3>A few hundred links carry the network</h3>
+        <p>Of 3,403 station pairs with any trips, the busiest 426 carry half of all journeys and 1,171 carry 80%. The poster map draws the 1,757 pairs with 100 or more trips a day, which together carry 91% of trips.</p>
+        <figure><img src="charts/04_concentration.svg" alt="Cumulative share of daily trips by station pairs ranked busiest first. 426 pairs reach 50 percent, 1,171 pairs reach 80 percent, 1,757 pairs reach 91 percent." width="1800" height="1040" loading="lazy"></figure>
+      </article>
+
+      <article class="finding">
+        <h3>The Yellow Line added riders quickly</h3>
+        <p>In the week after the Yellow Line opened on 11 August, weekday trips across the network rose from about 7.0 lakh to about 8.0 lakh a day, around 14%. This compares one week either side of the opening, so it shows a jump but not how much of it will last.</p>
+        <figure><img src="charts/05_daily_trips.svg" alt="Bar chart of total trips per day from 1 to 18 August 2025. Weekdays before 11 August average about 7.0 lakh; weekdays after average about 8.0 lakh." width="1800" height="1040" loading="lazy"></figure>
+      </article>
+
+      <aside class="callout">
+        <h3>The metro is still a star, not a web</h3>
+        <p>Almost every busy flow runs through the centre, and few outer stations connect strongly to each other. For planners, the open question is what changes as new lines start linking outer stations directly.</p>
+      </aside>
+    </div>
+  </section>
+
+  <section id="poster" class="band">
+    <div class="wrap poster-row">
+      <figure class="poster"><img src="tap-in-tap-out-poster-preview.jpg" alt="Poster version of the flow map: Namma Metro trips between stations on a cream background, with red corridors through Majestic, Benniganahalli and Whitefield." width="1000" height="1213" loading="lazy"></figure>
+      <div class="poster-text">
+        <h2>The poster</h2>
+        <p>A static version of the map for sharing and print. It shows the 1,757 station pairs with 100 or more trips a day, drawn with the same colours and scale as the interactive map.</p>
+        <p><a class="button" href="tap-in-tap-out-poster.png" target="_blank" rel="noopener">Open the poster (PNG)</a></p>
+      </div>
+    </div>
+  </section>
+
+  <section id="method">
+    <div class="wrap">
+      <h2>Data &amp; method</h2>
+      <div class="cols">
+        <div>
+          <h3>Data</h3>
+          <p>Hourly station-to-station ridership from BMRCL, obtained through RTI and compiled by <a href="https://github.com/Vonter" target="_blank" rel="noopener">Vonter</a> in the bmrcl-ridership-hourly dataset. A trip is counted from the station where someone taps in to the station where they tap out. People changing lines inside a station are not counted, and trips that enter and exit at the same station are left out.</p>
+          <p>Averages cover 11–18 August 2025, starting the day the Yellow Line opened, so all three lines are included. The day-by-day chart uses the full 1–18 August period. On the maps, the two directions between a pair of stations are combined.</p>
+        </div>
+        <div>
+          <h3>Design</h3>
+          <p>The map follows the flow-map design principles of Jenny et al. (2018): curved, symmetric flows, line width scaled to volume, flows between stations rather than areas, and smaller flows drawn on top so they stay visible. In a dense metro network some flows still pass over stations they do not stop at.</p>
+          <h3>Caveats</h3>
+          <p>One week is a short window, and it includes Independence Day on 15 August. Average trip length here is 10.7 stations before 11 August and 11.1 after; other published figures (10 → 12) may use a different method.</p>
+        </div>
+      </div>
+      <h3>Sources &amp; references</h3>
+      <ul class="refs">
+        <li>BMRCL station-pair hourly ridership via RTI, compiled by Vonter: <a href="https://github.com/Vonter/bmrcl-ridership-hourly" target="_blank" rel="noopener">github.com/Vonter/bmrcl-ridership-hourly</a>. Shared under the <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">Open Database License (ODbL)</a>.</li>
+        <li>Station locations and basemap: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></li>
+        <li>Boundary: GBA wards delimitation 2025, <a href="https://data.opencity.in/dataset/gba-wards-delimitation-2025" target="_blank" rel="noopener">OpenCity</a></li>
+        <li>Jenny, B., Stephen, D. M., Muehlenhaus, I., Marston, B. E., Sharma, R., Zhang, E., &amp; Jenny, H. (2018). Design principles for origin-destination flow maps. <em>Cartography and Geographic Information Science</em>, 45(1), 1–15. <a href="https://doi.org/10.1080/15230406.2016.1262280" target="_blank" rel="noopener">doi:10.1080/15230406.2016.1262280</a></li>
+        <li>Matthew, V., &amp; Bhargava, A. (2025). <a href="https://diagramchasing.fun/2025/how-bangalore-uses-the-metro" target="_blank" rel="noopener">How Bangalore Uses The Metro</a>. Diagram Chasing.</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap foot-row">
+    <span>Tap In, Tap Out by <strong>Sonia Das</strong></span>
+    <span class="links">
+      <a href="https://soniadas123.github.io/soniadas/" target="_blank" rel="noopener">Portfolio</a>
+      <a href="https://github.com/soniadas123" target="_blank" rel="noopener">GitHub</a>
+    </span>
+  </div>
+</footer>
+
+<script src="metro-data.js"></script>
+<script>
+const S = D.stations.map(([short, full, lon, lat, out, inn], i) => ({ i, short, full, lon, lat, out, inn, tot: out + inn }));
+const fmt = n => Math.round(n).toLocaleString("en-IN");
+
+// undirected flows + per-station partner lists
+const und = new Map();
+const partners = S.map(() => new Map());
+for (const [a, b, v] of D.pairs) {
+  const k = a < b ? a + "-" + b : b + "-" + a;
+  und.set(k, (und.get(k) || 0) + v);
+  const pa = partners[a].get(b) || { to: 0, from: 0 }; pa.to += v; partners[a].set(b, pa);
+  const pb = partners[b].get(a) || { to: 0, from: 0 }; pb.from += v; partners[b].set(a, pb);
+}
+const flows = [...und].map(([k, v]) => { const [a, b] = k.split("-").map(Number); return { a, b, v }; }).sort((x, y) => x.v - y.v);
+const vmax = flows[flows.length - 1].v, amax = Math.max(...S.map(s => s.tot));
+
+// ---- map (Leaflet) + flow overlay canvas
+const L0 = window.L;
+const mapEl = document.getElementById("map"), mapbox = document.getElementById("mapbox");
+const map = L0.map(mapEl, { zoomSnap: 0.25, zoomDelta: 0.5, wheelPxPerZoomLevel: 90, zoomAnimation: false, scrollWheelZoom: false, attributionControl: false, preferCanvas: true });
+L0.control.attribution({ prefix: '<span class="credit">Tap In, Tap Out by <strong>Sonia Das</strong></span> | <a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>' }).addTo(map);
+const osm = L0.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>'
+});
+let showBase = true;
+try { showBase = localStorage.getItem("basemap") !== "0"; } catch (e) {}
+if (showBase) osm.addTo(map);
+
+// bounds from the GBA boundary and stations
+let la0 = 90, la1 = -90, lo0 = 180, lo1 = -180;
+for (const r of D.gba) for (const [lo, la] of r) { la0 = Math.min(la0, la); la1 = Math.max(la1, la); lo0 = Math.min(lo0, lo); lo1 = Math.max(lo1, lo); }
+for (const s of S) { la0 = Math.min(la0, s.lat); la1 = Math.max(la1, s.lat); lo0 = Math.min(lo0, s.lon); lo1 = Math.max(lo1, s.lon); }
+const bounds = L0.latLngBounds([la0, lo0], [la1, lo1]);
+const padB = L0.latLngBounds([la0 - 0.25, lo0 - 0.3], [la1 + 0.25, lo1 + 0.3]);
+let z0 = 11;
+function fitMap() { map.invalidateSize(); map.fitBounds(bounds, { padding: [20, 20] }); z0 = map.getZoom(); map.setMinZoom(z0 - 1); map.setMaxBounds(padB); }
+
+const cv = document.createElement("canvas"); cv.id = "flows"; map.getContainer().appendChild(cv);
+const ctx = cv.getContext("2d");
+let W = 0, H = 0, dpr = 1, sel = -1, hover = -1, zrel = 1;
+let minFlow = 20;
+function sizeCanvas() {
+  const r = map.getContainer().getBoundingClientRect(); W = r.width; H = r.height; dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + "px"; cv.style.height = H + "px";
+}
+const pt = (lat, lon) => map.latLngToContainerPoint([lat, lon]);
+const rad = s => (1.3 + 6.5 * Math.sqrt(s.tot / amax)) * Math.min(1.8, Math.sqrt(zrel));
+
+function lerp(c1, c2, t) { return c1.map((c, k) => Math.round(c + (c2[k] - c) * t)); }
+const ramp = [[156, 199, 222], [52, 136, 180], [52, 136, 180], [122, 46, 90], [212, 32, 16]];  // blue → red
+function color(t, a) { const f = t * (ramp.length - 1), k = Math.min(ramp.length - 2, Math.floor(f)); const c = lerp(ramp[k], ramp[k + 1], f - k); return `rgba(${c[0]},${c[1]},${c[2]},${a})`; }
+const lmin = Math.log10(2), lspan = Math.log10(vmax) - lmin;
+
+function arc(a, b) {
+  const x1 = a.x, y1 = a.y, x2 = b.x, y2 = b.y;
+  const mx = (x1 + x2) / 2 - (y2 - y1) * 0.18, my = (y1 + y2) / 2 + (x2 - x1) * 0.18;
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.quadraticCurveTo(mx, my, x2, y2); ctx.stroke();
+}
+
+function draw() {
+  zrel = 2 ** (map.getZoom() - z0);
+  for (const s of S) { const p = pt(s.lat, s.lon); s.x = p.x; s.y = p.y; }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  ctx.lineJoin = "round";
+  ctx.strokeStyle = "#112160"; ctx.lineWidth = 1;
+  for (const r of D.gba) { ctx.beginPath(); r.forEach(([lo, la], j) => { const p = pt(la, lo); j ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); }); ctx.closePath(); ctx.stroke(); }
+
+  ctx.lineCap = "round";
+  const zw = Math.min(2, Math.sqrt(zrel));
+  // large flows first, small flows drawn on top so they stay visible (Jenny et al. 2017)
+  for (let q = flows.length - 1; q >= 0; q--) {
+    const f = flows[q];
+    const on = sel < 0 || f.a === sel || f.b === sel;
+    if (!on || f.v < minFlow) continue;
+    const t = Math.max(0, (Math.log10(f.v) - lmin) / lspan);
+    ctx.strokeStyle = color(t, sel < 0 ? 0.03 + 0.92 * t ** 3.2 : 0.35 + 0.6 * t);
+    ctx.lineWidth = (0.3 + 3.2 * (f.v / vmax) ** 0.7) * zw * (sel < 0 ? 1 : 1.3);
+    arc(S[f.a], S[f.b]);
+  }
+
+  for (const s of S) {
+    const r = rad(s);
+    const dim = sel >= 0 && s.i !== sel && !partners[sel].has(s.i);
+    ctx.fillStyle = "#FFF1A6";
+    ctx.beginPath(); ctx.arc(s.x, s.y, r + 1, 0, 7); ctx.fill();
+    ctx.fillStyle = dim ? "rgba(17,33,96,0.25)" : "#112160";
+    ctx.beginPath(); ctx.arc(s.x, s.y, r, 0, 7); ctx.fill();
+    if (s.i === sel || s.i === hover) { ctx.strokeStyle = "#D42010"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(s.x, s.y, r + 3, 0, 7); ctx.stroke(); }
+  }
+  // no labels at rest; names appear for the hovered/selected station, and for all stations once zoomed in
+  ctx.font = "12px Arial, 'Helvetica Neue', Helvetica, 'Liberation Sans', sans-serif"; ctx.textBaseline = "middle";
+  const lab = zrel >= 3 ? [...S] : [];
+  for (const k of [sel, hover]) if (k >= 0 && !lab.includes(S[k])) lab.push(S[k]);
+  for (const s of lab) {
+    const x = s.x + rad(s) + 5, y = s.y;
+    ctx.lineWidth = 3; ctx.strokeStyle = "#FFF1A6"; ctx.strokeText(s.short, x, y);
+    ctx.fillStyle = s.i === sel || s.i === hover ? "#D42010" : "#112160"; ctx.fillText(s.short, x, y);
+  }
+}
+let pending = false;
+function drawSoon() { if (!pending) { pending = true; requestAnimationFrame(() => { pending = false; draw(); }); } }
+map.on("move zoom", drawSoon);
+map.on("resize", () => { sizeCanvas(); draw(); });
+
+// interaction: Leaflet handles pan / pinch / wheel; stations are picked from the overlay
+function nearest(mx, my) {
+  let best = -1, bd = 14;
+  for (const s of S) { const d = Math.hypot(s.x - mx, s.y - my) - rad(s); if (d < bd) { bd = d; best = s.i; } }
+  return best;
+}
+const tip = document.getElementById("tip");
+map.on("mousemove", e => {
+  const { x, y } = e.containerPoint, h = nearest(x, y);
+  mapEl.classList.toggle("hovering", h >= 0);
+  if (h !== hover) { hover = h; draw(); }
+  if (h >= 0) {
+    const s = S[h];
+    tip.innerHTML = `<b>${s.short}</b><br><span>${fmt(s.tot)} in + out / day</span>`;
+    tip.style.left = x + "px"; tip.style.top = y + "px"; tip.hidden = false;
+  } else tip.hidden = true;
+});
+map.on("mouseout", () => { if (hover >= 0) { hover = -1; draw(); } tip.hidden = true; });
+map.on("click", e => { const { x, y } = e.containerPoint; select(nearest(x, y)); });
+map.on("dragstart", () => { tip.hidden = true; });
+// the wheel scrolls the page until the map is clicked, and again once the mouse leaves the map
+map.on("click", () => map.scrollWheelZoom.enable());
+mapEl.addEventListener("mouseleave", () => map.scrollWheelZoom.disable());
+
+// panel
+const pick = document.getElementById("pick"), detail = document.getElementById("detail");
+[...S].sort((a, b) => a.short.localeCompare(b.short)).forEach(s => { const o = document.createElement("option"); o.value = s.i; o.textContent = s.short; pick.appendChild(o); });
+pick.onchange = () => select(+pick.value);
+function list(title, rows, key) {
+  const top = rows.filter(r => r[key] > 0).sort((a, b) => b[key] - a[key]).slice(0, 6);
+  if (!top.length) return "";
+  const m = top[0][key];
+  return `<div><span class="cap">${title}</span><div class="list">${top.map(r =>
+    `<button class="item" data-s="${r.i}"><span class="name">${S[r.i].short}</span><span class="v">${fmt(r[key])}</span><span class="bar"><i style="width:${(r[key] / m * 100).toFixed(1)}%"></i></span></button>`).join("")}</div></div>`;
+}
+function select(i) {
+  sel = i; pick.value = i;
+  if (i < 0) {
+    const top = flows.slice(-6).reverse();
+    detail.innerHTML = `<h2>Busiest links</h2><div class="list">${top.map(f =>
+      `<div class="item" style="cursor:default"><span class="name">${S[f.a].short} ↔ ${S[f.b].short}</span><span class="v">${fmt(f.v)}</span><span class="bar"><i style="width:${(f.v / vmax * 100).toFixed(1)}%"></i></span></div>`).join("")}</div>
+      <p class="note" style="margin-top:8px">Trips per day, both directions combined.</p>`;
+  } else {
+    const s = S[i], rows = [...partners[i]].map(([j, p]) => ({ i: j, to: p.to, from: p.from }));
+    detail.innerHTML = `<div style="display:flex;flex-direction:column;gap:14px">
+      <h2>${s.full}</h2>
+      <div class="stats"><div class="stat"><div class="n">${fmt(s.out)}</div><div class="l">enter here / day</div></div>
+      <div class="stat"><div class="n">${fmt(s.inn)}</div><div class="l">exit here / day</div></div></div>
+      ${list("Where riders from here go", rows, "to")}
+      ${list("Where riders arriving here came from", rows, "from")}
+      <button class="reset" id="clear">Show all stations</button></div>`;
+    document.getElementById("clear").onclick = () => select(-1);
+    detail.querySelectorAll("button.item").forEach(b => b.onclick = () => select(+b.dataset.s));
+  }
+  draw();
+}
+const minf = document.getElementById("minf"), minv = document.getElementById("minv");
+minf.oninput = () => { minFlow = +minf.value; minv.textContent = fmt(minFlow); draw(); };
+minv.textContent = fmt(minFlow);
+document.getElementById("dotkey").innerHTML = [5000, 25000, 80000].map(v => {
+  const r = 1.3 + 6.5 * Math.sqrt(v / amax);
+  return `<svg width="${2 * r + 2}" height="22"><circle cx="${r + 1}" cy="11" r="${r}" fill="#112160"/></svg>${fmt(v)}`;
+}).join(" ");
+const baseBox = document.getElementById("basemap");
+baseBox.checked = showBase;
+baseBox.onchange = () => {
+  showBase = baseBox.checked;
+  try { localStorage.setItem("basemap", showBase ? "1" : "0"); } catch (e) {}
+  if (showBase) osm.addTo(map); else map.removeLayer(osm);
+};
+sizeCanvas(); fitMap(); select(-1);
+new ResizeObserver(() => { sizeCanvas(); map.invalidateSize(); draw(); }).observe(mapbox);
+</script>
+</body>
+</html>

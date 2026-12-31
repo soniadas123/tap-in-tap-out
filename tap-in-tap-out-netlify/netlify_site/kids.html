@@ -1,0 +1,708 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Metro Map Explorers | Tap In, Tap Out</title>
+<meta name="description" content="Eleven small missions for kids: explore Bengaluru's metro map and learn about data, basemaps and greener ways to travel.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Metro Map Explorers">
+<meta property="og:description" content="Eleven small missions for kids: explore Bengaluru's metro map and learn about data, basemaps and greener ways to travel.">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<style>
+/* Look: a metro sign in daylight. Purple, green and yellow always mean a metro line. */
+:root {
+  --purple: #8c2877; --green: #009933; --yellow: #ffdf00;   /* Namma Metro line colours */
+  --ink: #1b2145; --soft: #4d5375; --paper: #ffffff; --mist: #f4f1f7; --rule: #cfcadb; --plain: #b9bdd0;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0; min-height: 100vh; height: 100dvh; display: flex; flex-direction: column;
+  background: var(--paper); color: var(--ink); font: 17px/1.45 "Trebuchet MS", "Segoe UI", Verdana, sans-serif;
+}
+h1, h2, p { margin: 0; }
+button, select, input { font: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.btn { min-height: 44px; padding: 6px 16px; border-radius: 22px; border: 2px solid var(--purple); background: var(--paper); color: var(--purple); font-weight: 700; }
+.btn:hover:not(:disabled), .btn.full { background: var(--purple); color: #fff; }
+.btn.full:hover { background: var(--ink); border-color: var(--ink); }
+
+/* header: the mission slider is a metro line that runs off both edges of the sign */
+.top { position: relative; overflow: hidden; text-align: center; padding: 10px 16px 12px; background: var(--purple); color: #fff; }
+.top :focus-visible { outline-color: #fff; }
+.top h1 { font-size: 1rem; font-weight: 400; }
+.top h2 { font-size: 1.5rem; line-height: 1.25; }
+.steps { display: flex; justify-content: center; align-items: center; gap: 22px; margin-top: 4px; }
+.steps .btn { position: relative; z-index: 1; border-color: #fff; }
+.steps .btn:hover:not(:disabled) { background: var(--yellow); color: var(--ink); }
+.steps .btn:disabled { color: #8b7a89; background: #eadfe8; cursor: default; }
+.track { position: relative; width: min(460px, 46vw); height: 46px; }
+.rail { position: absolute; left: 18px; right: 18px; top: 19px; height: 8px; }
+.rail::before, .rail .gone { content: ""; position: absolute; top: 0; height: 8px; left: -100vw; }
+.rail::before { right: -100vw; background: #c98dbd; }
+.rail .gone { background: var(--yellow); }
+.rail i { position: absolute; top: -5px; width: 18px; height: 18px; margin-left: -9px; border-radius: 50%; background: #fff; border: 3px solid var(--ink); }
+.rail i.done { background: var(--green); border-color: #fff; }
+#step { position: absolute; inset: 0; width: 100%; height: 46px; margin: 0; background: none; -webkit-appearance: none; appearance: none; cursor: pointer; }
+#step::-webkit-slider-runnable-track { height: 46px; background: none; }
+#step::-webkit-slider-thumb { -webkit-appearance: none; width: 36px; height: 46px; border: 0; background: var(--thumb) center / contain no-repeat; }
+#step::-moz-range-track { background: none; }
+#step::-moz-range-thumb { width: 36px; height: 46px; border: 0; border-radius: 0; background: var(--thumb) center / contain no-repeat; }
+
+/* map */
+.stage { position: relative; flex: 1; min-height: 0; isolation: isolate; }
+#map { position: absolute; inset: 0; background: var(--mist); font: inherit; }
+.leaflet-tile-pane { filter: grayscale(1) contrast(0.7) brightness(1.15); opacity: 0.6; }
+[data-base=photo] .leaflet-tile-pane { filter: none; opacity: 1; }
+[data-base=land] .leaflet-tile-pane { filter: none; opacity: 0.8; }
+.leaflet-bar a, .leaflet-bar a:hover { background: var(--paper); color: var(--ink); border-color: var(--rule); }
+.leaflet-container .leaflet-control-attribution { background: rgba(255,255,255,0.85); color: var(--soft); font-size: 11px; }
+.leaflet-container .leaflet-control-attribution a { color: var(--ink); }
+.find { position: absolute; right: 12px; top: 12px; z-index: 900; display: grid; gap: 8px; }
+.find select { min-height: 44px; width: 275px; padding: 6px 10px; border-radius: 8px; background: var(--paper); color: var(--ink); border: 2px solid var(--ink); }
+.train { position: absolute; left: 0; top: 0; width: calc(var(--s) * var(--z, 1) * 1px); transform: translate(-50%, -50%); }
+.train svg { display: block; width: 100%; height: auto; }
+.train:hover { filter: drop-shadow(0 0 4px var(--ink)); }
+.on .train { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 5px var(--ink)); }
+.on .train svg { animation: hop 0.45s ease-out 2; }
+@keyframes hop { 40% { transform: translateY(-9px); } }
+.no-trains .leaflet-marker-pane, .few-trains .leaflet-marker-icon:not(.on) { display: none; }
+.btn[aria-pressed=true] { background: var(--purple); color: #fff; }
+.small { font-size: 0.85rem; color: var(--soft); }
+.leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--ink); color: #fff; }
+.leaflet-container a.leaflet-popup-close-button { color: #fff; }
+.leaflet-popup-content { font-size: 16px; line-height: 1.35; margin: 12px 30px 12px 16px; }
+.leaflet-popup-content b { display: block; font-size: 17px; }
+
+/* mission card */
+.card { position: absolute; left: 14px; top: 14px; z-index: 950; width: 340px; max-height: calc(100% - 28px); overflow-y: auto; display: grid; gap: 10px; padding: 16px; border-radius: 14px; background: var(--paper); border: 2px solid var(--ink); }
+.task { font-weight: 700; color: var(--purple); }
+.say { padding: 9px 12px; border-radius: 10px; background: var(--mist); border-left: 6px solid var(--plain); }
+.say.good { border-color: var(--green); } .say.try { border-color: var(--yellow); }
+.row { display: flex; flex-wrap: wrap; gap: 8px; }
+.word { font-size: 0.93rem; color: var(--soft); border-top: 1px solid var(--rule); padding-top: 10px; }
+.word b { color: var(--ink); }
+.bars { display: grid; gap: 7px; }
+.bars div { display: grid; grid-template-columns: 1fr auto; gap: 1px 8px; font-size: 0.93rem; }
+.bars i { grid-column: 1 / -1; height: 8px; border-radius: 4px; background: var(--ink); }
+.count { font-size: 1.8rem; font-weight: 700; line-height: 1.1; }
+#tool label { display: block; }
+#tool input[type=range] { width: 100%; height: 44px; accent-color: var(--purple); }
+.layer { display: flex !important; align-items: center; gap: 10px; min-height: 40px; }
+.layer input { width: 24px; height: 24px; accent-color: var(--purple); }
+
+/* bottom strip */
+.bottom { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px 24px; padding: 8px 24px 10px; border-top: 2px solid var(--ink); }
+.legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; font-size: 0.82rem; line-height: 1.2; }
+.legend span { display: flex; align-items: center; gap: 8px; }
+.legend svg { flex: none; }
+.ticket { grid-area: 1 / 2 / 3 / 3; background: linear-gradient(90deg, var(--purple) 0 33.4%, var(--green) 0 66.7%, var(--yellow) 0) top / 100% 7px no-repeat var(--mist); border: 2px solid var(--ink); border-radius: 8px; padding: 13px 14px 8px; font-size: 0.85rem; font-weight: 700; }
+.ticket ol { list-style: none; display: flex; gap: 6px; margin: 4px 0 0; padding: 0; }
+.ticket li { width: 24px; height: 24px; border-radius: 50%; border: 2px dashed var(--soft); display: grid; place-items: center; font-size: 0.78rem; }
+.ticket li.done { background: var(--purple); color: #fff; border: 2px solid var(--purple); transform: rotate(-12deg); }
+.credit { font-size: 0.78rem; line-height: 1.35; color: var(--soft); }
+.credit a { color: var(--purple); }
+
+dialog { max-width: 520px; border: 2px solid var(--ink); border-radius: 16px; padding: 32px 24px 24px; color: var(--ink); background: linear-gradient(90deg, var(--purple) 0 33.4%, var(--green) 0 66.7%, var(--yellow) 0) top / 100% 12px no-repeat local var(--paper); }
+#numbers { max-width: 780px; }
+#numbers h2:focus { outline: none; }
+dialog::backdrop { background: rgba(27,33,69,0.6); }
+dialog h2 { font-size: 1.5rem; margin-bottom: 8px; color: var(--purple); }
+dialog dl { margin: 0; columns: 2 280px; column-gap: 28px; }
+dialog dl div { break-inside: avoid; }
+dialog dt { font-weight: 700; color: var(--purple); }
+dialog dd { margin: 0 0 8px; }
+.days { display: grid; grid-template-columns: 1fr 1fr; border: 2px solid var(--ink); border-radius: 8px; overflow: hidden; }
+.days button { min-height: 48px; padding: 4px 6px; border: 0; background: var(--paper); color: var(--ink); font-weight: 700; line-height: 1.15; }
+.days button small { display: block; font-weight: 400; }
+.days button[aria-pressed=true] { background: var(--ink); color: #fff; }
+.small-trains .train { width: calc(var(--s) * var(--z, 1) * 0.62px); }
+.legend .btn { font-size: 0.85rem; min-height: 40px; }
+dialog ul { padding-left: 20px; display: grid; gap: 8px; }
+
+@media (max-width: 760px) {
+  body { height: auto; }
+  .top { padding-inline: 10px; }
+  .steps { gap: 10px; }
+  .stage { flex: none; display: flex; flex-direction: column; }
+  #map { position: relative; inset: auto; height: 58vh; min-height: 400px; }
+  .card { position: static; width: auto; max-height: none; border-radius: 0; border-width: 2px 0 0; }
+  .bottom { grid-template-columns: 1fr; padding-inline: 16px; }
+  .ticket { grid-area: auto; justify-self: start; }
+  .find { left: 12px; grid-template-columns: 1fr 1fr; }
+  .days { grid-column: 1 / -1; }
+  .find select { width: 100%; font-size: 0.9rem; }
+  .rail i { width: 11px; height: 11px; margin-left: -5.5px; top: -1.5px; border-width: 2px; }
+  .track { width: 50vw; }
+  .steps .btn { padding-inline: 11px; }
+}
+@media (prefers-reduced-motion: reduce) { .on .train svg { animation: none; } }
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <linearGradient id="PurpleGreen"><stop offset="50%" stop-color="#8c2877"/><stop offset="50%" stop-color="#009933"/></linearGradient>
+  <linearGradient id="GreenYellow"><stop offset="50%" stop-color="#009933"/><stop offset="50%" stop-color="#ffdf00"/></linearGradient>
+</defs></svg>
+<header class="top">
+  <h1>Metro Map Explorers: slide to change mission</h1>
+  <h2 id="title" aria-live="polite"></h2>
+  <div class="steps">
+    <button class="btn" id="back">Back</button>
+    <div class="track"><div class="rail" id="rail"></div><input type="range" id="step" min="0" max="10" step="1" value="0" aria-label="Mission"></div>
+    <button class="btn" id="next">Next</button>
+  </div>
+</header>
+
+<main class="stage" id="stage">
+  <div id="map" role="region" aria-label="Map of Bengaluru with a cartoon train at every metro station"></div>
+  <div class="find"><div class="days" id="days" role="group" aria-label="Choose a day"><button data-d="school" aria-pressed="true">School day<small>Mon 18 Aug</small></button><button data-d="sunday" aria-pressed="false">Sunday<small>17 Aug</small></button></div><select id="find" aria-label="Find a station"><option value="">Find a station</option></select><select id="base" aria-label="Basemap"></select></div>
+  <section class="card" id="card" aria-label="Mission">
+    <p id="story"></p>
+    <p class="task" id="task"></p>
+    <div id="tool"></div>
+    <div id="say" class="say" aria-live="polite" hidden></div>
+    <div class="row"><button class="btn" id="hint">Give me a hint</button><button class="btn full" id="onward" hidden>Next mission</button></div>
+    <p class="word" id="word"></p>
+  </section>
+</main>
+
+<footer class="bottom">
+  <div class="legend" id="legend"></div>
+  <div class="ticket">My explorer ticket<ol id="stamps"></ol></div>
+  <p class="credit">Real counts from Monday 18 and Sunday 17 August 2025. Data: BMRCL via RTI, compiled by <a href="https://github.com/Vonter/bmrcl-ridership-hourly" target="_blank" rel="noopener">Vonter</a>, shared under the <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">Open Database License</a>. Made by Sonia Das. <a href="index.html">Go to the main map</a></p>
+</footer>
+
+<dialog id="numbers" aria-labelledby="numbers-title">
+  <h2 id="numbers-title" tabindex="-1" autofocus>What do these numbers mean?</h2>
+  <dl>
+    <div><dt>Tap</dt><dd>You tap once to go in and once to come out. A station's number counts both.</dd></div>
+    <div><dt>Trip</dt><dd>One journey from one station to another. A curve counts trips in both directions.</dd></div>
+    <div><dt>Busy</dt><dd>We made three groups. Under 10,000 taps a day is quiet. Over 40,000 is very busy. Everything in between is busy. Someone else could pick different limits.</dd></div>
+    <div><dt>Two real days</dt><dd>These are real counts from Monday 18 August 2025, a school day, and Sunday 17 August 2025.</dd></div>
+    <div><dt>Taps are not people</dt><dd>Someone who goes out and comes back makes 2 trips and 4 taps.</dd></div>
+    <div><dt>Watch out!</dt><dd>Two days cannot tell the whole story. Another Monday could look different. This one came after a long weekend.</dd></div>
+  </dl>
+  <p class="small">For grown-ups: the main page shows an average of 8 days, 11 to 18 August 2025, so its numbers are different.</p>
+  <form method="dialog"><button class="btn">Got it</button></form>
+</dialog>
+
+<dialog id="finish" aria-labelledby="finish-title">
+  <h2 id="finish-title">Your ticket is full!</h2>
+  <p>You collected data, compared it, filtered it, mapped it and tested a guess. You also saw how much road one train can save.</p>
+  <p style="margin:12px 0 6px"><strong>Now try it away from the screen:</strong></p>
+  <ul>
+    <li>On your next bus or metro ride with a grown-up, count how many people get on and off at each stop. Which stop is the giant?</li>
+    <li>Ask five friends how they get to school. Draw one line on a map for each trip.</li>
+    <li>Draw a map of your street. What layers would you put on it?</li>
+    <li>Pick one trip your family makes by car. Could you walk, cycle, or take a bus or the metro?</li>
+  </ul>
+  <form method="dialog"><button class="btn">Keep exploring</button></form>
+</dialog>
+
+<script src="metro-data.js"></script>
+<script src="metro-days.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const fmt = n => Math.round(n).toLocaleString("en-IN");
+
+// ---- data: stations, two-way flows, and where riders from each station go
+const S = D.stations.map(([name, full, lon, lat], i) => ({ i, name, lon, lat, tot: 0, dest: [], lines: [] }));
+const dayName = { school: "Monday", sunday: "Sunday" };
+
+// add up each day once: taps at each station, two-way flows, and where riders go
+const dayData = {};
+for (const d in DAYS) {
+  const tot = S.map(() => 0), dest = S.map(() => []), both = new Map();
+  let trips = 0;
+  for (const [a, b, v] of DAYS[d]) {
+    tot[a] += v; tot[b] += v; trips += v;
+    dest[a].push({ i: b, v });
+    const k = a < b ? a + "-" + b : b + "-" + a;
+    both.set(k, (both.get(k) || 0) + v);
+  }
+  dest.forEach(list => list.sort((x, y) => y.v - x.v));
+  const flows = [...both].map(([k, v]) => { const [a, b] = k.split("-").map(Number); return { a, b, v }; }).sort((x, y) => x.v - y.v);
+  dayData[d] = { tot, dest, flows, trips };
+}
+// one scale for both days, so the days can be compared fairly
+const mostTaps = Math.max(...Object.values(dayData).flatMap(d => d.tot));
+const mostTrips = Math.max(...Object.values(dayData).map(d => d.flows[d.flows.length - 1].v));
+
+let day, flows, bySize, giant, tiny, thickest, second;
+function useDay(d) {
+  day = d; flows = dayData[d].flows;
+  S.forEach((s, i) => { s.tot = dayData[d].tot[i]; s.dest = dayData[d].dest[i]; });
+  bySize = [...S].sort((x, y) => y.tot - x.tot);
+  giant = bySize[0]; tiny = bySize[bySize.length - 1];
+  thickest = flows[flows.length - 1]; second = flows[flows.length - 2];
+}
+useDay("school");
+const countLines = min => flows.filter(f => f.v >= min).length;
+// the three metro lines, stations in running order (Majestic and RV Road are each on two lines)
+const metro = {
+  Purple: ["Whitefield (Kadugodi)", "Hopefarm Channasandra", "Kadugodi Tree Park", "Pattandur Agrahara", "Sri Sathya Sai Hospital", "Nallurahalli", "Kundalahalli", "Seetharampalya", "Hoodi", "Garudacharpalya", "Singayyanapalya", "KR Puram", "Benniganahalli", "Baiyappanahalli", "Swami Vivekananda Road", "Indiranagar", "Halasuru", "Trinity", "MG Road", "Cubbon Park", "Vidhana Soudha", "Central College", "Majestic", "KSR Railway Station", "Magadi Road", "Hosahalli", "Vijayanagar", "Attiguppe", "Deepanjali Nagar", "Mysore Road", "Pantharapalya - Nayandahalli", "Rajarajeshwari Nagar", "Jnanabharathi", "Pattanagere", "Kengeri Bus Terminal", "Kengeri", "Challaghatta"],
+  Green: ["Madavara", "Chikkabidarakallu", "Manjunathanagara", "Nagasandra", "Dasarahalli", "Jalahalli", "Peenya Industry", "Peenya", "Goraguntepalya", "Yeshwantpur", "Sandal Soap Factory", "Mahalakshmi", "Rajajinagar", "Mahakavi Kuvempu Road", "Srirampura", "Mantri Square Sampige Road", "Majestic", "Chickpete", "Krishna Rajendra Market", "National College", "Lalbagh", "South End Circle", "Jayanagar", "RV Road", "Banashankari", "Jaya Prakash Nagar", "Yelachenahalli", "Konanakunte Cross", "Doddakallasandra", "Vajarahalli", "Thalaghattapura", "Silk Institute"],
+  Yellow: ["RV Road", "Ragigudda", "Jayadeva Hospital", "BTM Layout", "Central Silk Board", "Bommanahalli", "Hongasandra", "Kudlu Gate", "Singasandra", "Hosa Road", "Beratena Agrahara", "Electronic City", "Konappana Agrahara", "Huskur Road", "Biocon Hebbagodi", "Delta Electronics Bommasandra"],
+};
+const metroColor = { Purple: "#8c2877", Green: "#009933", Yellow: "#ffdf00" };
+for (const line in metro) metro[line] = metro[line].map(name => { const s = S.find(x => x.name === name); s.lines.push(line); return s; });
+const majestic = S.find(s => s.name === "Majestic");
+
+// ---- the cartoon train: sleepy, happy or excited, depending on how busy the station is
+const mood = s => s.tot < 10000 ? "sleepy" : s.tot <= 40000 ? "happy" : "excited";
+const faces = {
+  sleepy: '<path d="M11 24q3 3 6 0M23 24q3 3 6 0M17 31h6" stroke="#1b2145" stroke-width="2.4" fill="none" stroke-linecap="round"/>',
+  happy: '<circle cx="14" cy="23" r="3" fill="#1b2145"/><circle cx="26" cy="23" r="3" fill="#1b2145"/><path d="M14 29q6 6 12 0" stroke="#1b2145" stroke-width="2.4" fill="none" stroke-linecap="round"/>',
+  excited: '<circle cx="14" cy="22" r="3.4" fill="#1b2145"/><circle cx="26" cy="22" r="3.4" fill="#1b2145"/><circle cx="15" cy="21" r="1.1" fill="#fff"/><circle cx="27" cy="21" r="1.1" fill="#fff"/><path d="M13 28h14q-1 7-7 7t-7-7z" fill="#1b2145"/>'
+};
+// fill: a line colour, or a two-colour split where lines meet
+const trainFill = s => s.lines.length > 1 ? `url(#${s.lines.join("")})` : metroColor[s.lines[0]];
+function trainSVG(m, fill, width) {
+  const crown = m === "excited" ? '<path d="M10 9V0l5 4 5-5 5 5 5-4v9z" fill="#ffb300" stroke="#1b2145" stroke-width="1.2" stroke-linejoin="round"/>' : "";
+  return `<svg viewBox="0 -2 40 52" ${width ? `width="${width}"` : ""} aria-hidden="true">
+    <path d="M11 44l-4 6M29 44l4 6" stroke="#1b2145" stroke-width="3" stroke-linecap="round"/>
+    <rect x="4" y="8" width="32" height="37" rx="10" fill="${fill}" stroke="#1b2145" stroke-width="2"/>
+    <rect x="8" y="15" width="24" height="22" rx="6" fill="#fff"/>${faces[m]}
+    <circle cx="10.5" cy="41" r="1.8" fill="#fff" stroke="#1b2145" stroke-width="0.6"/><circle cx="29.5" cy="41" r="1.8" fill="#fff" stroke="#1b2145" stroke-width="0.6"/>${crown}</svg>`;
+}
+
+// ---- map
+const map = L.map("map", { zoomSnap: 0.25, zoomDelta: 0.5, zoomAnimation: false, zoomControl: false, maxZoom: 16 });
+map.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>');
+L.control.zoom({ position: "bottomright" }).addTo(map);
+// ---- basemaps: the picture under the data
+const esri = "https://server.arcgisonline.com/ArcGIS/rest/services/";
+const basemaps = {
+  streets: { name: "Street map", good: "Good for finding road and place names.",
+    layer: L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>' }) },
+  photo: { name: "Satellite photo", good: "Real pictures taken from high above. Good for spotting lakes, trees and buildings.",
+    layer: L.tileLayer(esri + "World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, attribution: "Source: Esri, Vantor, Earthstar Geographics, and the GIS User Community" }) },
+  land: { name: "Land and roads", good: "A drawing of the land. Good for seeing parks, water and big roads together.",
+    layer: L.tileLayer(esri + "World_Topo_Map/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, attribution: "Sources: Esri, HERE, Garmin, Intermap, increment P Corp., GEBCO, USGS, FAO, NPS, NRCAN, GeoBase, IGN, Kadaster NL, Ordnance Survey, Esri Japan, METI, Esri China (Hong Kong), &copy; OpenStreetMap contributors, and the GIS User Community" }) },
+  none: { name: "No basemap", good: "Only the data is left. Can you still tell where you are?", layer: null }
+};
+let base = "streets";
+function setBase(key) {
+  base = key; $("base").value = key;
+  const box = document.querySelector('.layer input[data-k="streets"]');
+  if (!show.streets && box) box.click();   // in the sandwich mission, picking a basemap also switches its layer on
+  applyLayers();
+  if (missions[now].onBase) missions[now].onBase(key);
+}
+for (const key of ["photo", "land"]) {   // if Esri tiles stop loading, go back to the street map
+  let missed = 0;
+  basemaps[key].layer.on("tileload", () => missed = 0).on("tileerror", () => {
+    if (++missed < 3 || base !== key) return;
+    missed = 0; setBase("streets"); tell(`The ${basemaps[key].name.toLowerCase()} did not load, so here is the street map again.`, "try");
+  });
+}
+map.createPane("flows").style.zIndex = 450;   // above the streets, below the trains
+const cv = document.createElement("canvas"), ctx = cv.getContext("2d");
+cv.style.position = "absolute"; cv.style.pointerEvents = "none";
+map.getPane("flows").appendChild(cv);
+
+const stationBounds = L.latLngBounds(S.map(s => [s.lat, s.lon]));
+const cityBounds = L.latLngBounds(D.gba.flat().map(([lon, lat]) => [lat, lon])).extend(stationBounds);
+let z0 = 11;
+function fit(bounds) {
+  const phone = innerWidth <= 760, top = phone ? 130 : 30;
+  map.invalidateSize({ animate: false });
+  map.fitBounds(bounds, { paddingTopLeft: [phone ? 34 : 410, top], paddingBottomRight: [phone ? 20 : 310, 24], animate: false });
+}
+
+const show = { streets: true, edge: true, metro: true, lines: false, trains: true };
+let minFlow = 1000, only = null;   // only: draw just this list of flows
+const lineColors = [[140, 150, 190], [80, 90, 140], [27, 33, 69]];   // trips: pale to dark navy, so they never look like a metro line
+function lineColor(t, alpha) {
+  const k = t < 0.5 ? 0 : 1, f = t * 2 - k;
+  const c = lineColors[k].map((v, j) => Math.round(v + (lineColors[k + 1][j] - v) * f));
+  return `rgba(${c},${alpha})`;
+}
+const curveWidth = trips => 0.5 + 8.5 * trips / mostTrips;   // also used by the legend
+function draw() {
+  const size = map.getSize(), dpr = Math.min(2, devicePixelRatio || 1);
+  if (cv.width !== size.x * dpr || cv.height !== size.y * dpr) {
+    cv.width = size.x * dpr; cv.height = size.y * dpr;
+    cv.style.width = size.x + "px"; cv.style.height = size.y + "px";
+  }
+  L.DomUtil.setPosition(cv, map.containerPointToLayerPoint([0, 0]));
+  const zoom = Math.min(1.7, Math.max(0.9, 2 ** ((map.getZoom() - z0) * 0.4)));
+  map.getPane("markerPane").style.setProperty("--z", zoom);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, size.x, size.y);
+  const pt = s => map.latLngToContainerPoint([s.lat, s.lon]);
+  const photo = show.streets && base === "photo";   // white lines show up better on a photo
+
+  if (show.edge) {
+    ctx.strokeStyle = photo ? "#ffffff" : "#8d90a8"; ctx.lineWidth = photo ? 2 : 1.5;
+    for (const ring of D.gba) {
+      ctx.beginPath();
+      ring.forEach(([lon, lat]) => { const p = map.latLngToContainerPoint([lat, lon]); ctx.lineTo(p.x, p.y); });
+      ctx.closePath(); ctx.stroke();
+    }
+  }
+  if (show.metro) {
+    ctx.lineJoin = ctx.lineCap = "round";
+    for (const line in metro) {
+      ctx.beginPath();
+      metro[line].forEach(s => { const p = pt(s); ctx.lineTo(p.x, p.y); });
+      ctx.strokeStyle = photo ? "#ffffff" : "#1b2145"; ctx.lineWidth = (photo ? 8 : 7) * zoom; ctx.stroke();   // the edge keeps every colour visible
+      ctx.strokeStyle = metroColor[line]; ctx.lineWidth = 5 * zoom; ctx.stroke();
+    }
+  }
+  if (show.lines) {
+    ctx.lineCap = "round";
+    for (const f of only || flows) {
+      if (!only && f.v < minFlow) continue;
+      const a = pt(S[f.a]), b = pt(S[f.b]), t = f.v / mostTrips;
+      const alpha = only ? 0.95 : 0.25 + 0.7 * t;
+      ctx.strokeStyle = photo ? `rgba(255,255,255,${alpha})` : lineColor(t, alpha);
+      ctx.lineWidth = curveWidth(f.v) * zoom;
+      ctx.beginPath(); ctx.moveTo(a.x, a.y);
+      ctx.quadraticCurveTo((a.x + b.x) / 2 - (b.y - a.y) * 0.18, (a.y + b.y) / 2 + (b.x - a.x) * 0.18, b.x, b.y);
+      ctx.stroke();
+    }
+  }
+  drawQueue(zoom);
+}
+// the queue of cars in the last mission, drawn along the Purple Line east of Majestic
+const eastward = metro.Purple.slice(0, metro.Purple.indexOf(majestic) + 1).reverse();
+let queueMetres = 0;
+function queuePath(metres) {
+  const path = [L.latLng(majestic.lat, majestic.lon)];
+  let left = metres, end = majestic;
+  for (let i = 1; i < eastward.length && left > 0; i++) {
+    const a = L.latLng(eastward[i - 1].lat, eastward[i - 1].lon), b = L.latLng(eastward[i].lat, eastward[i].lon);
+    const d = map.distance(a, b), f = Math.min(1, left / d);
+    path.push(L.latLng(a.lat + (b.lat - a.lat) * f, a.lng + (b.lng - a.lng) * f));
+    end = f < 0.5 ? eastward[i - 1] : eastward[i];
+    left -= d;
+  }
+  return { path, end };
+}
+function drawQueue(zoom) {
+  if (!queueMetres) return;
+  ctx.beginPath();
+  queuePath(queueMetres).path.forEach(ll => { const p = map.latLngToContainerPoint(ll); ctx.lineTo(p.x, p.y); });
+  ctx.lineCap = "butt"; ctx.lineJoin = "round";
+  ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 17 * zoom; ctx.stroke();
+  ctx.setLineDash([9, 4]); ctx.strokeStyle = "#e4502a"; ctx.lineWidth = 11 * zoom; ctx.stroke();
+  ctx.setLineDash([]);
+}
+function applyLayers() {
+  for (const key in basemaps) {
+    const layer = basemaps[key].layer;
+    if (layer) show.streets && key === base ? layer.addTo(map) : layer.remove();
+  }
+  $("stage").classList.toggle("small-trains", show.lines);   // smaller trains leave room for the curves
+  $("stage").dataset.base = show.streets ? base : "none";
+  $("stage").classList.toggle("no-trains", !show.trains);
+  draw();
+}
+map.on("move zoom resize", draw);
+
+// ---- trains
+const markers = S.map(s => L.marker([s.lat, s.lon], { keyboard: false }).on("click", () => tapTrain(s)));
+function dressTrains() {   // size and face follow the chosen day
+  S.forEach((s, i) => {
+    const width = 11 + 41 * s.tot / mostTaps;
+    markers[i].setIcon(L.divIcon({ className: "", iconSize: [0, 0], html: `<div class="train" style="--s:${width.toFixed(1)}">${trainSVG(mood(s), trainFill(s))}</div>` }));
+    markers[i].setZIndexOffset(Math.round(s.tot / 20));   // busy trains sit in front, so the giants are never hidden
+  });
+}
+dressTrains();
+// a tap that just misses a small train still counts: pick the nearest one within 24 pixels
+map.on("click", e => {
+  if (!show.trains) return;
+  const near = S.map(s => ({ s, d: map.latLngToContainerPoint([s.lat, s.lon]).distanceTo(e.containerPoint) })).sort((a, b) => a.d - b.d)[0];
+  if (near.d <= 24) tapTrain(near.s);
+});
+function bubble(s, text) {
+  L.popup({ offset: [0, -10], maxWidth: 230, autoPanPaddingTopLeft: [innerWidth <= 760 ? 10 : 370, 10] })
+    .setLatLng([s.lat, s.lon]).setContent(`<b>${s.name}</b>${text}`).openOn(map);
+}
+function highlight(list) { markers.forEach((m, i) => { const el = m.getElement(); if (el) el.classList.toggle("on", list.includes(i)); }); }
+[...S].sort((a, b) => a.name.localeCompare(b.name)).forEach(s => $("find").add(new Option(s.name, s.i)));
+$("find").onchange = e => { if (e.target.value !== "" && show.trains) tapTrain(S[+e.target.value]); e.target.value = ""; };
+
+// ---- missions
+const taps = s => `${fmt(s.tot)} taps on ${dayName[day]}`;
+const bars = rows => { const top = Math.max(...rows.map(r => r[1])); return `<div class="bars">${rows.map(([n, v]) => `<div><span>${n}</span><span>${fmt(v)}</span><i style="width:${v / top * 100}%"></i></div>`).join("")}</div>`; };
+const greet = { sleepy: "Zzz... it is quiet here.", happy: "Hello! Plenty of riders today.", excited: "Wow, it is busy here!" };
+let bag = [], quiz = null;
+
+const missions = [
+  {
+    title: "Meet the metro",
+    story: `This is Bengaluru from above. Every train face is a metro station, and it wears the colour of its line: purple, green or yellow. There are ${S.length} stations!`,
+    task: "Tap any train to say hello.",
+    hint: "Pick any face on the map and tap it. If the trains are crowded, use the + button to zoom in.",
+    word: "Map", def: "a picture of a place seen from above. It shows where things are.",
+    tap(s) { bubble(s, `I am on the ${s.lines.join(" and ")} ${s.lines.length > 1 ? "Lines" : "Line"}. ${greet[mood(s)]}`); win(`You met ${s.name}. Now you know how to read a map: each little picture stands for a real place.`); }
+  },
+  {
+    title: "Change the ground",
+    story: "The trains are our data. The picture underneath is called a basemap. Swap the picture, and the data stays the same.",
+    task: "Try all three basemaps.",
+    hint: "Press the buttons one by one. Use + to zoom in and look for lakes, parks and roads.",
+    word: "Basemap", def: "the background picture of a map. Your data goes on top of it.",
+    start() {
+      const tried = new Set([base]);
+      const keys = ["streets", "photo", "land"];
+      $("tool").innerHTML = `<div class="row">${keys.map(k => `<button class="btn" data-k="${k}">${basemaps[k].name}</button>`).join("")}</div>`;
+      const buttons = [...$("tool").querySelectorAll("button")];
+      const mark = () => buttons.forEach(b => b.setAttribute("aria-pressed", b.dataset.k === base));
+      buttons.forEach(b => b.onclick = () => setBase(b.dataset.k));
+      this.onBase = key => {
+        tried.add(key); mark();
+        if (keys.every(k => tried.has(k))) win(`${basemaps[key].good} You tried all three! Which one would you use to find a lake? Which one for a road name?`);
+        else tell(basemaps[key].good);
+      };
+      mark();
+    },
+    tap(s) { bubble(s, "I stay in the same place on every basemap."); }
+  },
+  {
+    title: "Every tap is a clue",
+    story: "Riders tap a card or token to get in, and again to get out. The gate counts each tap. Lots of counts together make data.",
+    task: "Tap three different trains and compare their numbers.",
+    hint: "Try one big train, one middle-sized train and one small train.",
+    word: "Data", def: "facts we collect, like numbers, so we can answer questions.",
+    start() { bag = []; },
+    tap(s) {
+      bubble(s, taps(s));
+      if (bag.length === 3) bag = [];
+      if (!bag.includes(s)) bag.push(s);
+      $("tool").innerHTML = bars(bag.map(b => [b.name, b.tot]));
+      if (bag.length === 3) { const top = [...bag].sort((a, b) => b.tot - a.tot)[0]; win(`You collected three pieces of data. ${top.name} is the busiest of your three.`); }
+      else tell(`${bag.length} of 3 collected.`);
+    }
+  },
+  {
+    title: "Find the giant",
+    story: "On this map, a bigger train means more people use that station. You can see the answer before you read any numbers.",
+    task: "Find the busiest station in the whole metro.",
+    hint: () => `${S.filter(s => mood(s) === "excited").length} trains wear a crown. The giant is the biggest of them, near the middle of the city.`,
+    word: "Symbol size", def: "drawing something bigger to show a bigger number.",
+    tap(s) {
+      if (s === giant) { bubble(s, taps(s)); win(`You found it! ${giant.name} counted ${fmt(giant.tot)} taps on ${dayName[day]}. Two metro lines cross here, next to the railway station and the bus stand.`); }
+      else { bubble(s, `${taps(s)}. The giant has more!`); tell(`${s.name} has ${fmt(s.tot)} taps. Somewhere has more. Look for a bigger train.`, "try"); }
+    }
+  },
+  {
+    title: "Find the sleepiest train",
+    story: "Some stations are very quiet. Quiet places matter too: they make us ask why.",
+    task: "Find the station with the fewest taps.",
+    hint: "Look for tiny yellow trains with closed eyes, on the Yellow Line at the bottom right. Zoom in to see them better.",
+    word: "Compare", def: "looking at two things to see how they are the same or different.",
+    tap(s) {
+      if (s === tiny) { bubble(s, taps(s)); win(`Shh, you found it! ${tiny.name} had only ${fmt(tiny.tot)} taps on ${dayName[day]}. ${giant.name} had about ${Math.round(giant.tot / tiny.tot)} times as many. Its line had only just opened. What else might make a station quiet?`); }
+      else { const rank = bySize.length - bySize.indexOf(s); bubble(s, `${taps(s)}. There is a quieter one!`); tell(rank <= 6 ? `So close! ${s.name} is number ${rank} on the quiet list.` : `${s.name} has ${fmt(s.tot)} taps. Look for a smaller, sleepier train.`, "try"); }
+    }
+  },
+  {
+    title: "School day or Sunday?",
+    story: "So far we have looked at one day. Is every day the same? Flip the day switch and watch the trains grow and shrink.",
+    task: "Look at both days. Then tap a train to compare.",
+    hint: "Use the School day and Sunday buttons on the map. Then try the trains on the far right, or pick Chickpete from the list.",
+    word: "Pattern", def: "something you can spot in data, like the same thing happening again and again.",
+    start() { this.seen = new Set([day]); },
+    onDay() {
+      this.seen.add(day);
+      $("tool").innerHTML = `<p style="margin-bottom:8px">All trips in the city:</p>` + bars(Object.keys(dayName).map(d => [dayName[d], dayData[d].trips]));
+      tell("Which trains changed the most? Tap one.");
+    },
+    tap(s) {
+      const both = Object.keys(dayName).map(d => [dayName[d], dayData[d].tot[s.i]]);
+      if (this.seen.size < 2) { bubble(s, taps(s)); tell("Now flip the switch to see the other day."); return; }
+      bubble(s, both.map(([n, v]) => `${n}: ${fmt(v)} taps`).join("<br>"));
+      $("tool").innerHTML = `<p style="margin-bottom:8px">Taps at <b>${s.name}</b>:</p>` + bars(both);
+      const pair = name => { const i = S.find(x => x.name === name).i; return `${fmt(dayData.school.tot[i])} to ${fmt(dayData.sunday.tot[i])}`; };
+      win(`From Monday to Sunday, Pattandur Agrahara, near big offices, went from ${pair("Pattandur Agrahara")} taps. Chickpete, near a big market, went from ${pair("Chickpete")}. Why do you think that is?`);
+    }
+  },
+  {
+    title: "Follow the thickest line",
+    story: "The coloured lines are the metro. The dark blue curves are trips (white on the satellite photo). Each one joins the two stations where people tapped in and out. A thicker curve means more trips. We have zoomed in for you.",
+    task: "Tap a train at one end of the thickest curve.",
+    hint: () => `It is wide but short. One end is ${S[thickest.a].name}.`,
+    // start close to the thickest curve: it is too short to see on the whole city map
+    bounds: () => {
+      const a = L.latLng(S[thickest.a].lat, S[thickest.a].lon), b = L.latLng(S[thickest.b].lat, S[thickest.b].lon);
+      return L.latLng((a.lat + b.lat) / 2, (a.lng + b.lng) / 2).toBounds(2.5 * map.distance(a, b));
+    },
+    word: "Mobility", def: "how people move from place to place.",
+    start() { show.lines = true; minFlow = 1000; },
+    tap(s) {
+      const has = f => f.a === s.i || f.b === s.i;
+      if (has(thickest)) {
+        only = [thickest]; highlight([thickest.a, thickest.b]); draw();
+        bubble(s, "You found the thickest line!");
+        win(`Yes! It joins ${S[thickest.a].name} and ${S[thickest.b].name}. People made ${fmt(thickest.v)} trips between them on ${dayName[day]}, counting both ways.`);
+      } else if (has(second)) { bubble(s, "Second thickest. So close!"); tell(`Great eyes! This one has ${fmt(second.v)} trips. The thickest one has ${fmt(thickest.v - second.v)} more.`, "try"); }
+      else { bubble(s, "Not this one."); tell("The thickest line does not stop here. Look for the widest curve. It may be a short one!", "try"); }
+    }
+  },
+  {
+    title: "Clear the spaghetti",
+    story: "Too many lines! It looks like a plate of spaghetti. Data scientists hide the small numbers for a while to see the big pattern.",
+    task: "Move the slider until fewer than 100 lines are left.",
+    hint: "Drag the slider in this box to the right and watch the number of lines drop.",
+    word: "Filter", def: "keeping only the data you want to look at. The rest is hidden, not deleted.",
+    start() {
+      show.lines = true; minFlow = 20;
+      $("tool").innerHTML = `<p><span class="count" id="n"></span> lines</p><label for="filter">Show lines with at least <b id="least"></b> trips</label><input type="range" id="filter" min="20" max="1500" step="10" value="20">`;
+      const update = () => {
+        minFlow = +$("filter").value; $("n").textContent = fmt(countLines(minFlow)); $("least").textContent = fmt(minFlow); draw();
+        if (countLines(minFlow) < 100 && !this.seen) { this.seen = true; win(`Much clearer! ${flows.filter(f => f.v >= minFlow && (f.a === giant.i || f.b === giant.i)).length} of these ${countLines(minFlow)} lines touch ${giant.name}. The small trips are still real, so slide back to see them.`); }
+      };
+      this.seen = false; $("filter").oninput = update; update();
+    },
+    tap(s) { bubble(s, taps(s)); }
+  },
+  {
+    title: "Build a map sandwich",
+    story: "A computer map is made like a sandwich. Each layer has one kind of information. Put them together and you get the full map.",
+    task: "Switch on all five layers.",
+    hint: "Tick the boxes one at a time. Watch what each one adds.",
+    word: "GIS", def: "short for Geographic Information System. It is a computer tool for stacking map layers and asking questions about places.",
+    bounds: true,
+    start() {
+      if (base === "none") base = $("base").value = "streets";
+      Object.assign(show, { streets: false, edge: false, metro: false, lines: false, trains: false }); minFlow = 500;
+      const names = { streets: "Basemap", edge: "City edge", metro: "Metro lines", lines: "Trips", trains: "Stations" };
+      const adds = { streets: "The basemap shows what is around the metro.", edge: "This shape is the edge of the city area.", metro: "The Purple, Green and Yellow Lines.", lines: "These curves show where people travel.", trains: "Here are the stations, back again." };
+      $("tool").innerHTML = Object.keys(names).map(k => `<label class="layer"><input type="checkbox" data-k="${k}"> ${names[k]}</label>`).join("");
+      $("tool").querySelectorAll("input").forEach(box => box.onchange = () => {
+        const k = box.dataset.k; show[k] = box.checked; applyLayers();
+        if (Object.values(show).every(Boolean)) win("Sandwich ready! Now take one layer away. What question can you no longer answer?");
+        else tell(box.checked ? adds[k] : `${names[k]}: hidden.`);
+      });
+    },
+    tap(s) { bubble(s, taps(s)); }
+  },
+  {
+    title: "Be the data scientist",
+    story: "Data scientists make a guess first. Then they check it with data. A wrong guess is useful too, because you learn something.",
+    task: "Pick a station. Guess where most of its riders go.",
+    hint: "Think about the giant. Where can people change trains, or catch a bus?",
+    word: "Prediction", def: "a guess about what you will find, made before you check.",
+    start() { quiz = null; },
+    tap(s) {
+      quiz = s; only = []; show.lines = true; draw();
+      bubble(s, "Where do most of my riders go?");
+      tell("Make your guess.");
+      const choices = [s.dest[0], s.dest[4], s.dest[12]].sort(() => Math.random() - 0.5);
+      $("tool").innerHTML = `<p style="margin-bottom:8px">Most riders from <b>${s.name}</b> go to:</p><div class="row">${choices.map(c => `<button class="btn" data-i="${c.i}">${S[c.i].name}</button>`).join("")}</div>`;
+      $("tool").querySelectorAll("button").forEach(b => b.onclick = () => check(+b.dataset.i));
+    }
+  },
+  {
+    title: "One train or many cars?",
+    story: "A full metro train can carry about 2,000 people. What if they all went by car? The orange line is their queue.",
+    task: "Put more people in each car. Watch the queue.",
+    hint: "Slide from 1 person in each car all the way to 4.",
+    word: "Sustainable mobility", def: "getting around in ways that are good for people and the planet, now and later. Walking, cycling, buses and trains all help.",
+    bounds: L.latLngBounds(eastward.slice(0, 13).map(s => [s.lat, s.lon])),
+    quiet: true,
+    start() {
+      show.edge = false; $("stage").classList.add("few-trains");
+      $("tool").innerHTML = `<label for="share">People in each car: <b id="each"></b></label><input type="range" id="share" min="1" max="4" step="1" value="1"><p><span class="count" id="cars"></span> cars</p><p id="queue"></p><p class="small">We count 5 metres of road for each car, bumper to bumper.</p>`;
+      const update = () => {
+        const each = +$("share").value, cars = Math.ceil(2000 / each);
+        queueMetres = cars * 5;
+        const end = queuePath(queueMetres).end;
+        $("each").textContent = each; $("cars").textContent = fmt(cars);
+        $("queue").innerHTML = `A queue <b>${(queueMetres / 1000).toFixed(1)} km</b> long, from Majestic to near ${end.name}.`;
+        highlight([majestic.i, end.i]); draw();
+        if (each === 4) win("Sharing makes the queue much shorter. But one full train still does the job of 500 cars with 4 people in each! What could a city do with all that empty road?");
+      };
+      $("share").oninput = update; update();
+    }
+  }
+];
+
+function check(guess) {
+  const s = quiz, top = s.dest.slice(0, 3), right = guess === top[0].i;
+  only = top.map(d => ({ a: s.i, b: d.i, v: Math.max(d.v, mostTrips * 0.25) })).reverse();   // widths lifted so quiet lines still show
+  highlight([s.i, top[0].i]); map.closePopup(); draw();
+  $("tool").innerHTML = `<p style="margin-bottom:8px">Top 3 places riders from <b>${s.name}</b> went on ${dayName[day]}:</p>${bars(top.map(d => [S[d.i].name, d.v]))}`;
+  const counts = {}; S.forEach(x => counts[x.dest[0].i] = (counts[x.dest[0].i] || 0) + 1);
+  win(`${right ? "Your guess matches the data!" : `The data says ${S[top[0].i].name}. Good test!`} Try more stations. ${Math.max(...Object.values(counts))} of the ${S.length} stations share the same number one. Can you work out which place it is?`);
+}
+
+for (const key in basemaps) $("base").add(new Option("Basemap: " + basemaps[key].name, key));
+$("base").onchange = e => setBase(e.target.value);
+
+// ---- day switch
+$("days").querySelectorAll("button").forEach(b => b.onclick = () => {
+  if (b.dataset.d === day) return;
+  useDay(b.dataset.d); dressTrains();
+  $("days").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x.dataset.d === day));
+  if (missions[now].onDay) { map.closePopup(); highlight([]); draw(); missions[now].onDay(); }
+  else go(now);
+});
+
+// ---- mission flow
+const stamped = new Set();
+let now = 0;
+function tell(text, kind) { $("say").className = "say " + (kind || ""); $("say").textContent = text; $("say").hidden = false; showSay(); }
+// keep the message and the buttons under it in view inside the card
+function showSay() { const c = $("card"), r = $("hint").parentElement; c.scrollTop = Math.max(0, r.offsetTop + r.offsetHeight + 12 - c.clientHeight); }
+function win(text) {
+  tell(text, "good");
+  const first = !stamped.has(now);
+  stamped.add(now); paintStamps();
+  $("onward").hidden = now === missions.length - 1;
+  $("story").hidden = $("hint").hidden = true; showSay();
+  if (first && stamped.size === missions.length) setTimeout(() => $("finish").showModal(), 2500);
+}
+function paintStamps() {
+  $("stamps").innerHTML = missions.map((m, i) => `<li class="${stamped.has(i) ? "done" : ""}" aria-label="Mission ${i + 1}, ${stamped.has(i) ? "stamped" : "not stamped yet"}">${i + 1}</li>`).join("");
+  $("rail").innerHTML = `<b class="gone" style="width:calc(100vw + ${now / (missions.length - 1) * 100}%)"></b>` + missions.map((m, i) => `<i class="${stamped.has(i) ? "done" : ""}" style="left:${i / (missions.length - 1) * 100}%"></i>`).join("");
+}
+const viewOf = m => typeof m.bounds === "function" ? m.bounds() : m.bounds === true ? cityBounds : m.bounds || stationBounds;
+function go(i) {
+  now = Math.max(0, Math.min(missions.length - 1, i));
+  const m = missions[now];
+  Object.assign(show, { streets: true, edge: true, metro: true, lines: false, trains: true });
+  only = null; queueMetres = 0; map.closePopup(); highlight([]); $("stage").classList.remove("few-trains");
+  $("tool").innerHTML = ""; $("say").hidden = $("onward").hidden = true; $("story").hidden = $("hint").hidden = false;
+  $("title").textContent = `${now + 1}. ${m.title}`;
+  $("story").textContent = m.story; $("task").textContent = m.task;
+  $("word").innerHTML = `New word: <b>${m.word}</b> is ${m.def}`;
+  $("step").value = now; $("step").setAttribute("aria-valuetext", `Mission ${now + 1}: ${m.title}`);
+  paintStamps();
+  $("back").disabled = now === 0; $("next").disabled = now === missions.length - 1;
+  $("card").scrollTop = 0;
+  if (m.start) m.start();
+  fit(viewOf(m));
+  applyLayers();
+}
+function tapTrain(s) { if (missions[now].quiet) return; highlight([s.i]); missions[now].tap(s); }
+$("step").oninput = e => go(+e.target.value);
+$("back").onclick = () => go(now - 1);
+$("next").onclick = $("onward").onclick = () => go(now + 1);
+$("hint").onclick = () => { const h = missions[now].hint; tell(typeof h === "function" ? h() : h); };
+
+const lineKey = (w, c) => `<svg width="36" height="12" aria-hidden="true"><path d="M5 6h26" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/></svg>`;
+$("step").style.setProperty("--thumb", `url("data:image/svg+xml,${encodeURIComponent(trainSVG("happy", "#ffdf00", 40).replace("<svg", '<svg xmlns="http://www.w3.org/2000/svg"'))}")`);
+$("legend").innerHTML = Object.keys(metro).map(l => `<span><svg width="26" height="12" aria-hidden="true"><rect x="1" y="2" width="24" height="8" rx="4" fill="${metroColor[l]}" stroke="#1b2145"/></svg>${l} Line</span>`).join("") + `<span>${trainSVG("sleepy", "#b9bdd0", 20)}Quiet: under<br>10,000 taps a day</span><span>${trainSVG("happy", "#b9bdd0", 27)}Busy: 10,000<br>to 40,000</span><span>${trainSVG("excited", "#b9bdd0", 34)}Very busy:<br>over 40,000</span>
+  <span>${lineKey(curveWidth(500), lineColor(500 / mostTrips, 1))}About 500<br>trips a day</span><span>${lineKey(curveWidth(5000), lineColor(5000 / mostTrips, 1))}About 5,000<br>trips a day</span>
+  <button class="btn" id="explain">What do these numbers mean?</button>`;
+$("explain").onclick = () => $("numbers").showModal();
+
+map.fitBounds(stationBounds);
+markers.forEach(m => m.addTo(map));
+paintStamps(); fit(stationBounds); z0 = map.getZoom(); map.setMinZoom(z0 - 1.5); go(0);
+let lastWidth = innerWidth;
+addEventListener("resize", () => { map.invalidateSize(); if (innerWidth !== lastWidth) { lastWidth = innerWidth; fit(viewOf(missions[now])); } });
+</script>
+</body>
+</html>
