@@ -55,4 +55,4 @@ python scripts/make_kids_days.py
 
 ## Credits
 
-Made by [Sonia Das](https://soniadas123.github.io/soniadas/). The map design follows Jenny et al. (2018), "Design principles for origin-destination flow maps".
+Made by [Sonia Das](https://soniadas123.github.io/soniadas/) ([@soniadas123](https://github.com/soniadas123)). The map design follows Jenny et al. (2018), "Design principles for origin-destination flow maps".
