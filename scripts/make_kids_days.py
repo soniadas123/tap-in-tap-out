@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pandas as pd
 
-SITE = Path("tap-in-tap-out-netlify/netlify_site")
+SITE = Path("docs")
 DAYS = {"school": "2025-08-18", "sunday": "2025-08-17"}
 
 # 1. Read the hourly trips and leave out trips that start and end at the same station

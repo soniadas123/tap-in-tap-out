@@ -1,6 +1,6 @@
 # Downloaded data: get it from github.com/Vonter/bmrcl-ridership-hourly
 data/
-# Upload packages, backups and removed work
+# Zips, backups and removed work
 *.zip
 kids-draft-1-backup.html
 removed-3d-version/

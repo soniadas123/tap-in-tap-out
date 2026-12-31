@@ -56,8 +56,7 @@ button { cursor: pointer; }
 .stage { position: relative; flex: 1; min-height: 0; isolation: isolate; }
 #map { position: absolute; inset: 0; background: var(--mist); font: inherit; }
 .leaflet-tile-pane { filter: grayscale(1) contrast(0.7) brightness(1.15); opacity: 0.6; }
-[data-base=photo] .leaflet-tile-pane { filter: none; opacity: 1; }
-[data-base=land] .leaflet-tile-pane { filter: none; opacity: 0.8; }
+[data-base=colour] .leaflet-tile-pane { filter: none; opacity: 1; }
 .leaflet-bar a, .leaflet-bar a:hover { background: var(--paper); color: var(--ink); border-color: var(--rule); }
 .leaflet-container .leaflet-control-attribution { background: rgba(255,255,255,0.85); color: var(--soft); font-size: 11px; }
 .leaflet-container .leaflet-control-attribution a { color: var(--ink); }
@@ -277,15 +276,11 @@ const map = L.map("map", { zoomSnap: 0.25, zoomDelta: 0.5, zoomAnimation: false,
 map.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>');
 L.control.zoom({ position: "bottomright" }).addTo(map);
 // ---- basemaps: the picture under the data
-const esri = "https://server.arcgisonline.com/ArcGIS/rest/services/";
-const basemaps = {
-  streets: { name: "Street map", good: "Good for finding road and place names.",
-    layer: L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>' }) },
-  photo: { name: "Satellite photo", good: "Real pictures taken from high above. Good for spotting lakes, trees and buildings.",
-    layer: L.tileLayer(esri + "World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, attribution: "Source: Esri, Vantor, Earthstar Geographics, and the GIS User Community" }) },
-  land: { name: "Land and roads", good: "A drawing of the land. Good for seeing parks, water and big roads together.",
-    layer: L.tileLayer(esri + "World_Topo_Map/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, attribution: "Sources: Esri, HERE, Garmin, Intermap, increment P Corp., GEBCO, USGS, FAO, NPS, NRCAN, GeoBase, IGN, Kadaster NL, Ordnance Survey, Esri Japan, METI, Esri China (Hong Kong), &copy; OpenStreetMap contributors, and the GIS User Community" }) },
-  none: { name: "No basemap", good: "Only the data is left. Can you still tell where you are?", layer: null }
+const osm = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>' });
+const basemaps = {   // the first two are the same map: quiet is faded by the page's style
+  streets: { name: "Quiet street map", good: "The map is faded, so the trains stand out. Mapmakers do this to help you see the data first." },
+  colour: { name: "Colour street map", good: "Good for finding parks, lakes and roads. But is it harder to see the trains now?" },
+  none: { name: "No basemap", good: "Only the data is left. Can you still tell where you are?" }
 };
 let base = "streets";
 function setBase(key) {
@@ -294,13 +289,6 @@ function setBase(key) {
   if (!show.streets && box) box.click();   // in the sandwich mission, picking a basemap also switches its layer on
   applyLayers();
   if (missions[now].onBase) missions[now].onBase(key);
-}
-for (const key of ["photo", "land"]) {   // if Esri tiles stop loading, go back to the street map
-  let missed = 0;
-  basemaps[key].layer.on("tileload", () => missed = 0).on("tileerror", () => {
-    if (++missed < 3 || base !== key) return;
-    missed = 0; setBase("streets"); tell(`The ${basemaps[key].name.toLowerCase()} did not load, so here is the street map again.`, "try");
-  });
 }
 map.createPane("flows").style.zIndex = 450;   // above the streets, below the trains
 const cv = document.createElement("canvas"), ctx = cv.getContext("2d");
@@ -337,10 +325,9 @@ function draw() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, size.x, size.y);
   const pt = s => map.latLngToContainerPoint([s.lat, s.lon]);
-  const photo = show.streets && base === "photo";   // white lines show up better on a photo
 
   if (show.edge) {
-    ctx.strokeStyle = photo ? "#ffffff" : "#8d90a8"; ctx.lineWidth = photo ? 2 : 1.5;
+    ctx.strokeStyle = "#8d90a8"; ctx.lineWidth = 1.5;
     for (const ring of D.gba) {
       ctx.beginPath();
       ring.forEach(([lon, lat]) => { const p = map.latLngToContainerPoint([lat, lon]); ctx.lineTo(p.x, p.y); });
@@ -352,7 +339,7 @@ function draw() {
     for (const line in metro) {
       ctx.beginPath();
       metro[line].forEach(s => { const p = pt(s); ctx.lineTo(p.x, p.y); });
-      ctx.strokeStyle = photo ? "#ffffff" : "#1b2145"; ctx.lineWidth = (photo ? 8 : 7) * zoom; ctx.stroke();   // the edge keeps every colour visible
+      ctx.strokeStyle = "#1b2145"; ctx.lineWidth = 7 * zoom; ctx.stroke();   // the edge keeps every colour visible
       ctx.strokeStyle = metroColor[line]; ctx.lineWidth = 5 * zoom; ctx.stroke();
     }
   }
@@ -362,7 +349,7 @@ function draw() {
       if (!only && f.v < minFlow) continue;
       const a = pt(S[f.a]), b = pt(S[f.b]), t = f.v / mostTrips;
       const alpha = only ? 0.95 : 0.25 + 0.7 * t;
-      ctx.strokeStyle = photo ? `rgba(255,255,255,${alpha})` : lineColor(t, alpha);
+      ctx.strokeStyle = lineColor(t, alpha);
       ctx.lineWidth = curveWidth(f.v) * zoom;
       ctx.beginPath(); ctx.moveTo(a.x, a.y);
       ctx.quadraticCurveTo((a.x + b.x) / 2 - (b.y - a.y) * 0.18, (a.y + b.y) / 2 + (b.x - a.x) * 0.18, b.x, b.y);
@@ -396,10 +383,7 @@ function drawQueue(zoom) {
   ctx.setLineDash([]);
 }
 function applyLayers() {
-  for (const key in basemaps) {
-    const layer = basemaps[key].layer;
-    if (layer) show.streets && key === base ? layer.addTo(map) : layer.remove();
-  }
+  show.streets && base !== "none" ? osm.addTo(map) : osm.remove();
   $("stage").classList.toggle("small-trains", show.lines);   // smaller trains leave room for the curves
   $("stage").dataset.base = show.streets ? base : "none";
   $("stage").classList.toggle("no-trains", !show.trains);
@@ -448,20 +432,20 @@ const missions = [
   },
   {
     title: "Change the ground",
-    story: "The trains are our data. The picture underneath is called a basemap. Swap the picture, and the data stays the same.",
-    task: "Try all three basemaps.",
-    hint: "Press the buttons one by one. Use + to zoom in and look for lakes, parks and roads.",
+    story: "The trains are our data. The picture underneath is called a basemap. Change the picture, and the data stays the same.",
+    task: "Try all three choices.",
+    hint: "Press the buttons one by one. On the colour map, use + to zoom in and look for lakes, parks and roads.",
     word: "Basemap", def: "the background picture of a map. Your data goes on top of it.",
     start() {
       const tried = new Set([base]);
-      const keys = ["streets", "photo", "land"];
+      const keys = ["streets", "colour", "none"];
       $("tool").innerHTML = `<div class="row">${keys.map(k => `<button class="btn" data-k="${k}">${basemaps[k].name}</button>`).join("")}</div>`;
       const buttons = [...$("tool").querySelectorAll("button")];
       const mark = () => buttons.forEach(b => b.setAttribute("aria-pressed", b.dataset.k === base));
       buttons.forEach(b => b.onclick = () => setBase(b.dataset.k));
       this.onBase = key => {
         tried.add(key); mark();
-        if (keys.every(k => tried.has(k))) win(`${basemaps[key].good} You tried all three! Which one would you use to find a lake? Which one for a road name?`);
+        if (keys.every(k => tried.has(k))) win(`${basemaps[key].good} You tried all three! Which one would you use to find a lake? Which one shows the trains best?`);
         else tell(basemaps[key].good);
       };
       mark();
@@ -529,7 +513,7 @@ const missions = [
   },
   {
     title: "Follow the thickest line",
-    story: "The coloured lines are the metro. The dark blue curves are trips (white on the satellite photo). Each one joins the two stations where people tapped in and out. A thicker curve means more trips. We have zoomed in for you.",
+    story: "The coloured lines are the metro. The dark blue curves are trips. Each one joins the two stations where people tapped in and out. A thicker curve means more trips. We have zoomed in for you.",
     task: "Tap a train at one end of the thickest curve.",
     hint: () => `It is wide but short. One end is ${S[thickest.a].name}.`,
     // start close to the thickest curve: it is too short to see on the whole city map
