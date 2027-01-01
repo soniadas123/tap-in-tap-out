@@ -747,6 +747,9 @@ h3 { font-size: 1.15rem; margin: 0 0 8px; font-weight: 700; text-wrap: balance; 
 .finding { display: grid; gap: 4px; margin-block: 40px; }
 .finding p { max-width: 66ch; margin: 0 0 14px; }
 figure { margin: 0; }
+figcaption { font-size: 0.85rem; color: var(--muted); margin-top: 8px; }
+.limits { margin: 0; padding-left: 1.2em; font-size: 0.98rem; }
+.limits li { margin-bottom: 8px; }
 figure img { width: 100%; height: auto; display: block; border: 1px solid var(--line); background: var(--panel); }
 .callout { background: var(--yellow); padding: 20px 22px; margin-top: 16px; border-left: 0; }
 .callout p { margin: 0; max-width: 64ch; }
@@ -872,32 +875,32 @@ html { scroll-behavior: smooth; scroll-padding-top: 64px; }
 
       <article class="finding">
         <h3>The city rides at 9 and at 7</h3>
-        <p>On weekdays, the metro has two sharp rush hours: about 83,000 trips start in the 9:00 hour and about 78,000 in the 19:00 hour. Weekends lose the morning peak and build slowly into one long afternoon, with more people riding between 13:00 and 15:00 than on a weekday.</p>
-        <figure><img src="charts/01_hourly_profile.svg" alt="Line chart of average trips starting each hour. Weekdays peak at 9:00 with 83,090 trips and at 19:00 with 78,150. Weekends rise slowly to a single peak around 18:00 of about 51,000." width="1800" height="1040" loading="lazy"></figure>
+        <p>On weekdays, the metro has two sharp rush hours: about 83,000 trips start in the 9:00 hour and about 78,000 in the 19:00 hour. Weekends lose the morning peak and build slowly into one long afternoon, with more people riding between 13:00 and 15:00 than on a weekday (Figure 1).</p>
+        <figure><img src="charts/01_hourly_profile.svg" alt="Line chart of average trips starting each hour. Weekdays peak at 9:00 with 83,090 trips and at 19:00 with 78,150. Weekends rise slowly to a single peak around 18:00 of about 51,000." width="1800" height="1040" loading="lazy"><figcaption><strong>Figure 1.</strong> Average trips starting each hour, weekdays and weekends.</figcaption></figure>
       </article>
 
       <article class="finding">
         <h3>Majestic is the heart</h3>
-        <p>Majestic, where the Purple and Green lines meet beside the city railway station and bus stand, handles 89,117 entries and exits a day, 1.75 times the next busiest station. About one in eight trips on the network starts or ends there.</p>
-        <figure><img src="charts/02_busiest_stations.svg" alt="Bar chart of the 12 busiest stations by people entering and exiting per day. Majestic 89,117, Benniganahalli 50,821, Indiranagar 44,087, MG Road 42,339, KR Puram 36,399." width="1800" height="1120" loading="lazy"></figure>
+        <p>Majestic, where the Purple and Green lines meet beside the city railway station and bus stand, handles 89,117 entries and exits a day, 1.75 times the next busiest station. About one in eight trips on the network starts or ends there (Figure 2).</p>
+        <figure><img src="charts/02_busiest_stations.svg" alt="Bar chart of the 12 busiest stations by people entering and exiting per day. Majestic 89,117, Benniganahalli 50,821, Indiranagar 44,087, MG Road 42,339, KR Puram 36,399." width="1800" height="1120" loading="lazy"><figcaption><strong>Figure 2.</strong> The 12 busiest stations, by entries and exits each day.</figcaption></figure>
       </article>
 
       <article class="finding">
         <h3>Most trips are short</h3>
-        <p>Half of all trips cover 10 stations or fewer. The second-busiest link on the whole network is a two-station hop in Whitefield, Kadugodi Tree Park ↔ Sri Sathya Sai Hospital, at about 1,950 people each way every day.</p>
-        <figure><img src="charts/03_trip_length.svg" alt="Bar chart of trips by number of stations travelled. Trips are spread fairly evenly from 2 to 10 stations, then taper off; half of all trips are 10 stations or shorter." width="1800" height="1040" loading="lazy"></figure>
+        <p>Half of all trips cover 10 stations or fewer (Figure 3). The second-busiest link on the whole network is a two-station hop in Whitefield, Kadugodi Tree Park ↔ Sri Sathya Sai Hospital, at about 1,950 people each way every day.</p>
+        <figure><img src="charts/03_trip_length.svg" alt="Bar chart of trips by number of stations travelled. Trips are spread fairly evenly from 2 to 10 stations, then taper off; half of all trips are 10 stations or shorter." width="1800" height="1040" loading="lazy"><figcaption><strong>Figure 3.</strong> Trips by number of stations travelled.</figcaption></figure>
       </article>
 
       <article class="finding">
         <h3>A few hundred links carry the network</h3>
-        <p>Of 3,403 station pairs with any trips, the busiest 426 carry half of all journeys and 1,171 carry 80%. The poster map draws the 1,757 pairs with 100 or more trips a day, which together carry 91% of trips.</p>
-        <figure><img src="charts/04_concentration.svg" alt="Cumulative share of daily trips by station pairs ranked busiest first. 426 pairs reach 50 percent, 1,171 pairs reach 80 percent, 1,757 pairs reach 91 percent." width="1800" height="1040" loading="lazy"></figure>
+        <p>Of 3,403 station pairs with any trips, the busiest 426 carry half of all journeys and 1,171 carry 80% (Figure 4). The poster map draws the 1,757 pairs with 100 or more trips a day, which together carry 91% of trips.</p>
+        <figure><img src="charts/04_concentration.svg" alt="Cumulative share of daily trips by station pairs ranked busiest first. 426 pairs reach 50 percent, 1,171 pairs reach 80 percent, 1,757 pairs reach 91 percent." width="1800" height="1040" loading="lazy"><figcaption><strong>Figure 4.</strong> Share of all trips carried by the busiest station pairs.</figcaption></figure>
       </article>
 
       <article class="finding">
         <h3>The Yellow Line added riders quickly</h3>
-        <p>In the week after the Yellow Line opened on 11 August, weekday trips across the network rose from about 7.0 lakh to about 8.0 lakh a day, around 14%. This compares one week either side of the opening, so it shows a jump but not how much of it will last.</p>
-        <figure><img src="charts/05_daily_trips.svg" alt="Bar chart of total trips per day from 1 to 18 August 2025. Weekdays before 11 August average about 7.0 lakh; weekdays after average about 8.0 lakh." width="1800" height="1040" loading="lazy"></figure>
+        <p>In the week after the Yellow Line opened on 11 August, weekday trips across the network rose from about 7.0 lakh to about 8.0 lakh a day, around 14% (Figure 5). This compares one week either side of the opening, so it shows a jump but not how much of it will last.</p>
+        <figure><img src="charts/05_daily_trips.svg" alt="Bar chart of total trips per day from 1 to 18 August 2025. Weekdays before 11 August average about 7.0 lakh; weekdays after average about 8.0 lakh." width="1800" height="1040" loading="lazy"><figcaption><strong>Figure 5.</strong> Total trips each day, 1 to 18 August 2025.</figcaption></figure>
       </article>
 
       <aside class="callout">
@@ -909,10 +912,10 @@ html { scroll-behavior: smooth; scroll-padding-top: 64px; }
 
   <section id="poster" class="band">
     <div class="wrap poster-row">
-      <figure class="poster"><img src="tap-in-tap-out-poster-preview.jpg" alt="Poster version of the flow map: Namma Metro trips between stations on a cream background, with red corridors through Majestic, Benniganahalli and Whitefield." width="1000" height="1213" loading="lazy"></figure>
+      <figure class="poster"><img src="tap-in-tap-out-poster-preview.jpg" alt="Poster version of the flow map: Namma Metro trips between stations on a cream background, with red corridors through Majestic, Benniganahalli and Whitefield." width="1000" height="1213" loading="lazy"><figcaption><strong>Figure 6.</strong> Poster version of the flow map.</figcaption></figure>
       <div class="poster-text">
         <h2>The poster</h2>
-        <p>A static version of the map for sharing and print. It shows the 1,757 station pairs with 100 or more trips a day, drawn with the same colours and scale as the interactive map.</p>
+        <p>A static version of the map for sharing and print (Figure 6). It shows the 1,757 station pairs with 100 or more trips a day, drawn with the same colours and scale as the interactive map.</p>
         <p><a class="button" href="tap-in-tap-out-poster.png" target="_blank" rel="noopener">Open the poster (PNG)</a></p>
       </div>
     </div>
@@ -930,8 +933,13 @@ html { scroll-behavior: smooth; scroll-padding-top: 64px; }
         <div>
           <h3>Design</h3>
           <p>The map follows the flow-map design principles of Jenny et al. (2018): curved, symmetric flows, line width scaled to volume, flows between stations rather than areas, and smaller flows drawn on top so they stay visible. In a dense metro network some flows still pass over stations they do not stop at.</p>
-          <h3>Caveats</h3>
-          <p>One week is a short window, and it includes Independence Day on 15 August. Average trip length here is 10.7 stations before 11 August and 11.1 after; other published figures (10 → 12) may use a different method.</p>
+          <h3>Data limitations</h3>
+          <ul class="limits">
+            <li><strong>Short period.</strong> The map averages 8 days, 11 to 18 August 2025. One of them is Independence Day, a public holiday, so a normal week may look different.</li>
+            <li><strong>Trips, not people.</strong> The data counts taps at the gates. Someone who travels out and back is counted as two trips.</li>
+            <li><strong>Only the metro part.</strong> The data does not show how people reach the station, where they go afterwards, or why they travel.</li>
+            <li><strong>Early days for the Yellow Line.</strong> It opened on 11 August, so the data shows only its first 8 days. Travel may have changed since.</li>
+          </ul>
         </div>
       </div>
       <h3>Sources &amp; references</h3>
