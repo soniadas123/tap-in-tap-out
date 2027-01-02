@@ -174,7 +174,7 @@ dialog ul { padding-left: 20px; display: grid; gap: 8px; }
 <footer class="bottom">
   <div class="legend" id="legend"></div>
   <div class="ticket">My explorer ticket<ol id="stamps"></ol></div>
-  <p class="credit">Real counts from Monday 18 and Sunday 17 August 2025. Data: BMRCL via RTI, compiled by <a href="https://github.com/Vonter/bmrcl-ridership-hourly" target="_blank" rel="noopener">Vonter</a>, shared under the <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">Open Database License</a>. Made by Sonia Das. <a href="index.html">Go to the main map</a></p>
+  <p class="credit">Made by Sonia Das. <a href="https://soniadas123.github.io/mapping-with-kids/" target="_blank" rel="noopener">Mapping with Kids</a> | <a href="index.html">Go to the main map</a></p>
 </footer>
 
 <dialog id="numbers" aria-labelledby="numbers-title">
@@ -279,7 +279,7 @@ L.control.zoom({ position: "bottomright" }).addTo(map);
 const osm = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>' });
 const basemaps = {   // the first two are the same map: quiet is faded by the page's style
   streets: { name: "Quiet street map", good: "The map is faded, so the trains stand out. Mapmakers do this to help you see the data first." },
-  colour: { name: "Colour street map", good: "Good for finding parks, lakes and roads. But is it harder to see the trains now?" },
+  colour: { name: "Colour street map", good: "Good for finding homes, offices and roads when you zoom in. But is it harder to see the trains now?" },
   none: { name: "No basemap", good: "Only the data is left. Can you still tell where you are?" }
 };
 let base = "streets";
@@ -427,14 +427,14 @@ const missions = [
     story: `This is Bengaluru from above. Every train face is a metro station, and it wears the colour of its line: purple, green or yellow. There are ${S.length} stations!`,
     task: "Tap any train to say hello.",
     hint: "Pick any face on the map and tap it. If the trains are crowded, use the + button to zoom in.",
-    word: "Map", def: "a picture of a place seen from above. It shows where things are.",
+    word: "Map", def: "a picture of a particular area of the Earth or sky, drawn or printed to scale on a flat surface. This map represents Bengaluru's metro stations.",
     tap(s) { bubble(s, `I am on the ${s.lines.join(" and ")} ${s.lines.length > 1 ? "Lines" : "Line"}. ${greet[mood(s)]}`); win(`You met ${s.name}. Now you know how to read a map: each little picture stands for a real place.`); }
   },
   {
     title: "Change the ground",
     story: "The trains are our data. The picture underneath is called a basemap. Change the picture, and the data stays the same.",
     task: "Try all three choices.",
-    hint: "Press the buttons one by one. On the colour map, use + to zoom in and look for lakes, parks and roads.",
+    hint: "Press the buttons one by one. On the colour map, use + to zoom in close and look for the buildings where people live and work.",
     word: "Basemap", def: "the background picture of a map. Your data goes on top of it.",
     start() {
       const tried = new Set([base]);
@@ -445,7 +445,7 @@ const missions = [
       buttons.forEach(b => b.onclick = () => setBase(b.dataset.k));
       this.onBase = key => {
         tried.add(key); mark();
-        if (keys.every(k => tried.has(k))) win(`${basemaps[key].good} You tried all three! Which one would you use to find a lake? Which one shows the trains best?`);
+        if (keys.every(k => tried.has(k))) win(`${basemaps[key].good} You tried all three! Which one shows homes and offices best? Which one shows the trains best?`);
         else tell(basemaps[key].good);
       };
       mark();
